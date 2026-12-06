@@ -13,6 +13,7 @@ from quantumnematode.brain.arch.qvarcircuit import (
     EpisodeBuffer,
     QVarCircuitBrain,
     QVarCircuitBrainConfig,
+    _sampler_result,
 )
 from quantumnematode.brain.modules import DEFAULT_MODULES, ModuleName
 from quantumnematode.env import Direction
@@ -751,3 +752,25 @@ class TestQVarCircuitBrainEdgeCases:
 
         # Should not crash
         assert brain.latest_data.computed_gradients is not None
+
+
+class TestSamplerResult:
+    """A Qiskit Runtime Sampler job's result is read as a PrimitiveResult or refused."""
+
+    def test_a_primitive_result_is_returned_unchanged(self):
+        """The Sampler's PrimitiveResult passes through as the same object."""
+        from qiskit.primitives import PrimitiveResult
+
+        result = PrimitiveResult([])
+        job = MagicMock()
+        job.result.return_value = result
+
+        assert _sampler_result(job) is result
+
+    def test_any_other_result_is_refused(self):
+        """A result of another type, such as an executor program's, raises TypeError."""
+        job = MagicMock()
+        job.result.return_value = object()
+
+        with pytest.raises(TypeError, match="PrimitiveResult"):
+            _sampler_result(job)

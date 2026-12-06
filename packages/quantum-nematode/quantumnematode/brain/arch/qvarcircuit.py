@@ -77,7 +77,7 @@ import os
 import time
 from copy import deepcopy
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol
 
 import numpy as np
 from qiskit import QuantumCircuit, transpile
@@ -145,6 +145,29 @@ DEFAULT_LOW_REWARD_WINDOW = 15
 
 if TYPE_CHECKING:
     from qiskit_serverless.core.function import RunnableQiskitFunction
+
+
+class _SamplerJob(Protocol):
+    """A Qiskit Runtime job, as far as reading its result."""
+
+    def result(self) -> object:
+        """Return the job's result."""
+        ...
+
+
+def _sampler_result(job: _SamplerJob) -> "PrimitiveResult":
+    """Return a Qiskit Runtime Sampler job's result.
+
+    Runtime jobs type ``result()`` as a union that also covers executor programs' results; a
+    Sampler job always returns a ``PrimitiveResult``, so anything else is an error.
+    """
+    from qiskit.primitives import PrimitiveResult
+
+    result = job.result()
+    if not isinstance(result, PrimitiveResult):
+        error_message = f"Expected a PrimitiveResult from the Sampler job, got {type(result)!r}"
+        raise TypeError(error_message)
+    return result
 
 
 @dataclass
@@ -565,7 +588,7 @@ class QVarCircuitBrain(QuantumBrain):
                 job = sampler.run([bound_qc], shots=self.shots)
                 logger.info(f"Qiskit Runtime Job ID: {job.job_id}")
 
-                result = job.result()
+                result = _sampler_result(job)
                 pub_result = result[0]
                 bitstrings = pub_result.data.c
                 counts = bitstrings.get_counts()
@@ -1117,7 +1140,7 @@ class QVarCircuitBrain(QuantumBrain):
                     backend = self._get_backend()
                     sampler = Sampler(mode=backend)
                     job = sampler.run(circuits, shots=self.shots)
-                    qpu_result = job.result()
+                    qpu_result = _sampler_result(job)
 
                     def get_counts_qpu(
                         idx: int,
@@ -1261,7 +1284,7 @@ class QVarCircuitBrain(QuantumBrain):
                 logger.info(f"Qiskit Runtime Job ID: {job.job_id}")
 
                 # Get results
-                result = job.result()
+                result = _sampler_result(job)
 
                 def get_counts_qpu(idx: int) -> dict[str, int]:
                     return result[idx].data.c.get_counts()

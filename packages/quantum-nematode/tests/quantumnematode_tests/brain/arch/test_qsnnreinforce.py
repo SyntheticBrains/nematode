@@ -1509,12 +1509,14 @@ class TestQSNNWeightInitialization:
             num_hidden_neurons=32,
             num_motor_neurons=4,
             shots=100,
+            seed=42,
         )
         brain = QSNNReinforceBrain(config=config, num_actions=4, device=DeviceType.CPU)
 
         # Random Gaussian columns should have different norms (unlike orthogonal
         # which has identical norms). Use a larger matrix (32x4) so random
-        # variation is reliable, and check that max/min ratio > 1.02.
+        # variation is reliable, and check that max/min ratio > 1.02. The seed is
+        # fixed: unseeded, about one draw in 4,000 falls under the ratio by chance.
         col_norms = torch.norm(brain.W_hm.detach(), dim=0)
         ratio = col_norms.max().item() / (col_norms.min().item() + 1e-10)
         assert ratio > 1.02, (
