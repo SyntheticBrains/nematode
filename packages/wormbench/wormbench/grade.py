@@ -101,70 +101,110 @@ def grade_populations(
     return out
 
 
+def _manifest_lines(manifest: Path, base: Path | None) -> list[tuple[str, Path]]:
+    """Return a manifest's ``<family> <file>`` lines, each file resolved against ``base``."""
+    root = Path(manifest).parent if base is None else Path(base)
+    out = []
+    for raw in manifest.read_text().splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        family, path_text = line.split(maxsplit=1)
+        path = Path(path_text.strip())
+        out.append((family, path if path.is_absolute() else root / path))
+    return out
+
+
+def _declared(path: Path, found: str, family: str) -> None:
+    if found != family:
+        msg = f"{path} declares family {found!r}, but the manifest line names {family!r}"
+        raise ValueError(msg)
+
+
+def _read_tracks(
+    manifest: Path,
+    base: Path | None,
+) -> tuple[dict[str, list[list[BehaviourStep]]], Any]:
+    """Return a manifest's imported populations, and its chemotaxis files' window counts."""
+    from wormbench import track_import as ti
+
+    populations: dict[str, list[list[BehaviourStep]]] = {}
+    counts = None
+    for family, path in _manifest_lines(manifest, base):
+        if family == ti.CHEMOTAXIS:
+            animals, found_counts = ti.import_chemotaxis(path)
+            counts = found_counts if counts is None else counts + found_counts
+        else:
+            found, animals = ti.import_population(path)
+            _declared(path, found, family)
+        populations.setdefault(family, []).extend(animals)
+    return populations, counts
+
+
 def track_populations(
     manifest: Path,
     base: Path | None = None,
 ) -> dict[str, list[list[BehaviourStep]]]:
     """Read ``<family> <tracks>`` lines: CSV (with its sidecar) or WCON files, imported tracks.
 
-    A relative file resolves against ``base``, by default the manifest's own directory.
+    A relative file resolves against ``base``, by default the manifest's own directory. A
+    chemotaxis population, under its family's key, is in the measured field's own frame.
     """
-    from wormbench.track_import import import_population
+    return _read_tracks(manifest, base)[0]
 
-    root = Path(manifest).parent if base is None else Path(base)
+
+def _read_simulated(
+    manifest: Path,
+    model: Any,  # noqa: ANN401 - a measurement.TrackerModel
+    base: Path | None,
+    chemotaxis_model: Any,  # noqa: ANN401 - a measurement.TrackerModel, or None
+) -> tuple[dict[str, list[list[BehaviourStep]]], Any]:
+    """Return a manifest's measured simulated populations, and its chemotaxis window counts."""
+    from wormbench import track_import as ti
 
     populations: dict[str, list[list[BehaviourStep]]] = {}
-    for raw in manifest.read_text().splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        family, path_text = line.split(maxsplit=1)
-        path = Path(path_text.strip())
-        found, animals = import_population(path if path.is_absolute() else root / path)
-        if found != family:
-            msg = f"{path} declares family {found!r}, but the manifest line names {family!r}"
-            raise ValueError(msg)
-        populations.setdefault(family, []).extend(animals)
-    return populations
+    seen: dict[tuple[str, int], str] = {}
+    counts = None
+    for family, path in _manifest_lines(manifest, base):
+        if family == ti.CHEMOTAXIS:
+            if chemotaxis_model is None:
+                msg = f"{path}: simulated chemotaxis is measured on Chen's rig: pass its model"
+                raise ValueError(msg)
+            animals, found_counts = ti.import_simulated_chemotaxis(path, chemotaxis_model)
+            counts = found_counts if counts is None else counts + found_counts
+        else:
+            found, animals = ti.import_simulated_population(path, model)
+            _declared(path, found, family)
+        for seed, steps in animals:
+            if seed is not None:
+                # One population's animals must draw different noise; an animal's assays in other
+                # families may share its seed, as the project measures every assay of an animal.
+                if (family, seed) in seen:
+                    where = seen[family, seed]
+                    msg = f"seed {seed} is used twice in {family}, in {where} and {path}"
+                    raise ValueError(msg)
+                seen[family, seed] = str(path)
+            populations.setdefault(family, []).append(steps)
+    return populations, counts
 
 
 def simulated_track_populations(
     manifest: Path,
     model: Any,  # noqa: ANN401 - a measurement.TrackerModel
     base: Path | None = None,
+    *,
+    chemotaxis_model: Any = None,  # noqa: ANN401 - a measurement.TrackerModel
 ) -> dict[str, list[list[BehaviourStep]]]:
     """Read ``<family> <tracks>`` lines of simulated tracks, measured as the project's own are.
 
-    Each animal on Scheer's rig is measured on its own seed before it is windowed. Two animals
-    with the same seed would draw the same noise, so a seed used twice in the manifest is refused.
-    A relative file resolves against ``base``, by default the manifest's own directory.
+    Each animal on Scheer's rig is measured on ``model`` with its own seed before it is windowed;
+    each chemotaxis animal's window is measured on ``chemotaxis_model``, Chen's rig, which a
+    chemotaxis line needs. Two animals of one family with the same seed would draw the same noise,
+    so a seed used twice within a family is refused; an animal's assays in different families may
+    share its seed. A relative file resolves against ``base``, by default the manifest's own
+    directory.
     """
-    from wormbench.track_import import import_simulated_population
-
-    root = Path(manifest).parent if base is None else Path(base)
-    populations: dict[str, list[list[BehaviourStep]]] = {}
-    seen: dict[int, str] = {}
-    for raw in manifest.read_text().splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        family, path_text = line.split(maxsplit=1)
-        path = Path(path_text.strip())
-        found, animals = import_simulated_population(
-            path if path.is_absolute() else root / path,
-            model,
-        )
-        if found != family:
-            msg = f"{path} declares family {found!r}, but the manifest line names {family!r}"
-            raise ValueError(msg)
-        for seed, steps in animals:
-            if seed is not None:
-                if seed in seen:
-                    msg = f"seed {seed} is used twice, in {seen[seed]} and {path}"
-                    raise ValueError(msg)
-                seen[seed] = str(path)
-            populations.setdefault(family, []).append(steps)
-    return populations
+    return _read_simulated(manifest, model, base, chemotaxis_model)[0]
 
 
 def _validated(version: str, validity: dict[str, Any] | None = None) -> bool:
@@ -238,40 +278,75 @@ def kinematic_values(
     return g.kinematic_statistics(total)
 
 
+CHEMOTAXIS_FRAMES = ("plate", "field")
+
+
+def _field_inside(field: Any, local: np.ndarray) -> np.ndarray:  # noqa: ANN401 - an OdourField
+    """Return which field-frame positions lie in the measured rectangle, as ``inside`` tests."""
+    width, height = field.extent_mm
+    return (
+        (local[:, 0] >= 0) & (local[:, 0] <= width) & (local[:, 1] >= 0) & (local[:, 1] <= height)
+    )
+
+
 def chemotaxis_fragments(
     animals: list[list[BehaviourStep]],
     field: Any,  # noqa: ANN401 - an OdourField
+    *,
+    frame: str = "plate",
 ) -> list[tuple[np.ndarray, np.ndarray]]:
     """Return a measured chemotaxis population's fragments in the field's frame.
 
     Samples outside the measured field are missing, as a real worm's track ends when it leaves the
-    imaged field.
+    imaged field. ``frame`` is the animals' frame: ``plate`` positions lose the field's origin
+    here; ``field`` positions are already in the field's frame and are tested on its rectangle as
+    they are.
     """
     from wormbench import chemotaxis as ch
 
+    if frame not in CHEMOTAXIS_FRAMES:
+        msg = f"frame {frame!r}; expected one of {CHEMOTAXIS_FRAMES}"
+        raise ValueError(msg)
     out = []
     for steps in animals:
         xy = np.array([(s.x, s.y) for s in steps], dtype=float)
         finite = np.isfinite(xy).all(axis=1)
         inside = np.zeros(len(xy), dtype=bool)
-        inside[finite] = field.inside(xy[finite])
-        xy[~inside] = np.nan
-        local = xy - np.asarray(field.origin_mm)
+        if frame == "field":
+            inside[finite] = _field_inside(field, xy[finite])
+            xy[~inside] = np.nan
+            local = xy
+        else:
+            inside[finite] = field.inside(xy[finite])
+            xy[~inside] = np.nan
+            local = xy - np.asarray(field.origin_mm)
         out.extend(ch.split_fragments(local[:, 0], local[:, 1]))
     return out
 
 
-def _chemotaxis_reading(
+def outside_field(animals: list[list[BehaviourStep]], field: Any) -> dict[str, int]:  # noqa: ANN401 - an OdourField
+    """Return a field-frame population's present samples, and how many lie outside the field."""
+    present = outside = 0
+    for steps in animals:
+        xy = np.array([(s.x, s.y) for s in steps], dtype=float).reshape(-1, 2)
+        finite = np.isfinite(xy).all(axis=1)
+        present += int(finite.sum())
+        outside += int((~_field_inside(field, xy[finite])).sum())
+    return {"present": present, "outside_field": outside}
+
+
+def _chemotaxis_reading(  # noqa: PLR0913 - the population, its bands, and how it is read
     chemotaxis: list[list[BehaviourStep]],
     bands: dict[str, Any],
     bar: float,
     *,
     presence: bool,
     version: int = 2,
+    frame: str = "plate",
 ) -> tuple[dict[str, g.Reading], dict[str, Any] | None]:
     """Return the chemotaxis family's readings, and its presence test where asked for.
 
-    v3 reads five statistics from the same samples, v2 three.
+    v3 reads five statistics from the same samples, v2 three. ``frame`` is the animals' frame.
     """
     from wormbench import chemotaxis as ch
     from wormbench.odour_field import chen_field
@@ -284,7 +359,7 @@ def _chemotaxis_reading(
 
     # One group per animal: presence resamples animals, as local search's does.
     groups = [
-        ch.fragment_samples(chemotaxis_fragments([animal], field), concentration)
+        ch.fragment_samples(chemotaxis_fragments([animal], field, frame=frame), concentration)
         for animal in chemotaxis
     ]
     pooled = ch.pooled_statistics_v3 if version >= 3 else ch.pooled_statistics  # noqa: PLR2004 - v3
@@ -302,14 +377,24 @@ def grade_populations_v2(
     bands: dict[str, Any],
     *,
     presence: bool = True,
+    chemotaxis_frame: str = "plate",
 ) -> dict[str, Any]:
     """Grade on benchmark v2: v1's families, kinematics from the small lawn, and chemotaxis.
 
     Chemotaxis, like local search, passes only where it is present. With ``presence=False``, as a
     fit's objective reads only statistics and distances, the presence tests are skipped: every
     statistic, D and D_fit are unchanged, and the passes, which need presence, are not given.
+    ``chemotaxis_frame`` is the chemotaxis animals' frame: ``plate``, as a simulation places them,
+    or ``field``, as imported tracks are stored.
     """
-    return _grade_measured(populations, chemotaxis, bands, presence=presence, version=2)
+    return _grade_measured(
+        populations,
+        chemotaxis,
+        bands,
+        presence=presence,
+        version=2,
+        chemotaxis_frame=chemotaxis_frame,
+    )
 
 
 def grade_populations_v3(
@@ -318,26 +403,43 @@ def grade_populations_v3(
     bands: dict[str, Any],
     *,
     presence: bool = True,
+    chemotaxis_frame: str = "plate",
 ) -> dict[str, Any]:
     """Grade on benchmark v3: v2's grading, with local search's log ratio and chemotaxis's five.
 
     Presence is read as on v2. The share of seconds in a reversal bout, over the local-search and
     chemotaxis windows, is reported beside the grade where the steps carry primitive labels, with
-    its real reference; it takes no part in any pass, z or distance.
+    its real reference; it takes no part in any pass, z or distance. ``chemotaxis_frame`` is read
+    as on v2.
     """
-    return _grade_with_share(populations, chemotaxis, bands, presence=presence, version=3)
+    return _grade_with_share(
+        populations,
+        chemotaxis,
+        bands,
+        presence=presence,
+        version=3,
+        chemotaxis_frame=chemotaxis_frame,
+    )
 
 
-def _grade_with_share(
+def _grade_with_share(  # noqa: PLR0913 - the populations, their bands, and how they are read
     populations: dict[str, list[list[BehaviourStep]]],
     chemotaxis: list[list[BehaviourStep]] | None,
     bands: dict[str, Any],
     *,
     presence: bool,
     version: int,
+    chemotaxis_frame: str = "plate",
 ) -> dict[str, Any]:
     """Grade on v3 or v4, with the share of seconds reversing reported beside the grade."""
-    out = _grade_measured(populations, chemotaxis, bands, presence=presence, version=version)
+    out = _grade_measured(
+        populations,
+        chemotaxis,
+        bands,
+        presence=presence,
+        version=version,
+        chemotaxis_frame=chemotaxis_frame,
+    )
     labelled = [*populations.get("local_search", []), *(chemotaxis or [])]
     share = g.reversal_share(labelled)
     out["reversal_share"] = (
@@ -365,12 +467,13 @@ def grade_populations_v4(
     bands: dict[str, Any],
     *,
     presence: bool = True,
+    chemotaxis_frame: str = "plate",
 ) -> dict[str, Any]:
     """Grade on benchmark v4: v3's grading, with the on-lawn activity family from the small lawn.
 
     The activity statistics the bands grade are read on their bands; the onset rate, where the
     bands report it rather than grade it, is reported beside the grade. Refuses bands whose onset
-    rate is not yet decided.
+    rate is not yet decided. ``chemotaxis_frame`` is read as on v2.
     """
     if bands.get("activity_graded") is None:
         msg = (
@@ -378,7 +481,14 @@ def grade_populations_v4(
             "benchmark_bands.py --version v4 --onset once the oracle's check is read"
         )
         raise ValueError(msg)
-    return _grade_with_share(populations, chemotaxis, bands, presence=presence, version=4)
+    return _grade_with_share(
+        populations,
+        chemotaxis,
+        bands,
+        presence=presence,
+        version=4,
+        chemotaxis_frame=chemotaxis_frame,
+    )
 
 
 def _small_lawn_derived(
@@ -413,13 +523,14 @@ def _small_lawn_derived(
     return readings, reported, {k: v for k, v in activity.items() if k not in graded}
 
 
-def _grade_measured(
+def _grade_measured(  # noqa: PLR0913 - the populations, their bands, and how they are read
     populations: dict[str, list[list[BehaviourStep]]],
     chemotaxis: list[list[BehaviourStep]] | None,
     bands: dict[str, Any],
     *,
     presence: bool,
     version: int,
+    chemotaxis_frame: str = "plate",
 ) -> dict[str, Any]:
     """Grade on benchmark v2 to v4, which differ in local search's ratio and chemotaxis's reads."""
     clf = classifier(bands)
@@ -457,6 +568,7 @@ def _grade_measured(
             bar,
             presence=presence,
             version=version,
+            frame=chemotaxis_frame,
         )
     out: dict[str, Any] = {
         "version": version,
@@ -539,9 +651,11 @@ def grade_track_manifest(
     """Grade a manifest of tracks on one benchmark version; return the grading as JSON values.
 
     Imported real tracks are graded on their positions as given. With ``simulated``, each animal on
-    Scheer's rig is first measured as the project measures its own simulated tracks, which needs a
-    version from v2, whose bands carry the measurement model. Chemotaxis is not graded for tracks,
-    since it needs the measured odour field that only a simulation reads, so D is undefined there.
+    Scheer's rig is first measured as the project measures its own simulated tracks, and each
+    chemotaxis animal's window on Chen's rig, which needs a version from v2, whose bands carry the
+    measurement models. A chemotaxis population is placed in Chen's measured field by its files'
+    frame and graded from v2; the grading then reports, under ``chemotaxis_import``, its unit and
+    the present samples it left out of the window or found outside the field.
     """
     from wormbench import bands as b
 
@@ -554,6 +668,9 @@ def grade_track_manifest(
     if version not in loaders:
         msg = f"unknown benchmark version {version!r}; expected one of {sorted(loaders)}"
         raise ValueError(msg)
+    if version == "v1" and any(f == "chemotaxis" for f, _ in _manifest_lines(manifest, base)):
+        msg = "v1 has no chemotaxis bands: grade a chemotaxis family on v2 or later"
+        raise ValueError(msg)
     bands = loaders[version]()
     if simulated:
         if version == "v1":
@@ -562,10 +679,11 @@ def grade_track_manifest(
         from wormbench import measurement as mm
 
         model = mm.TrackerModel.from_dict(bands["measurement"]["lawn"])
-        populations = simulated_track_populations(manifest, model, base)
+        chemotaxis_model = mm.TrackerModel.from_dict(bands["measurement"]["chemotaxis"])
+        populations, counts = _read_simulated(manifest, model, base, chemotaxis_model)
         source: dict[str, Any] = {"source": "simulated tracks", "manifest": str(manifest)}
     else:
-        populations = track_populations(manifest, base)
+        populations, counts = _read_tracks(manifest, base)
         source = {"source": "tracks", "manifest": str(manifest)}
     if version == "v1":
         return _finite({**source, **grade_populations(populations, bands)})
@@ -574,4 +692,18 @@ def grade_track_manifest(
         "v3": grade_populations_v3,
         "v4": grade_populations_v4,
     }[version]
-    return _finite({**source, "bands": version, **grade(populations, None, bands)})
+    chemotaxis = populations.pop("chemotaxis", None)
+    out = {
+        **source,
+        "bands": version,
+        **grade(populations, chemotaxis, bands, chemotaxis_frame="field"),
+    }
+    if chemotaxis is not None:
+        from wormbench.odour_field import chen_field
+
+        out["chemotaxis_import"] = {
+            "unit": "animal ids",
+            "outside_window": counts.outside_window,
+            **outside_field(chemotaxis, chen_field()),
+        }
+    return _finite(out)

@@ -119,11 +119,14 @@ is still accepted and graded the same.
 ### D7. Refusals
 
 - the chemotaxis family on v1;
-- a chemotaxis file with no `frame` or an unknown one, with a lawn, or with no `analysis_start_s`;
+- a chemotaxis file with no `frame` or an unknown one, with a lawn or an `on_lawn` flag, or with no
+  `analysis_start_s`;
 - pixels, where the format refuses them today;
 - a real track with no sample in the window; a simulated track that does not cover the window at 1 s,
   or has no seed;
-- a chemotaxis line in `simulated_track_populations` with no chemotaxis model.
+- a chemotaxis line in `simulated_track_populations`, or a chemotaxis file in
+  `import_simulated_population`, with no chemotaxis model, and a chemotaxis model not on Chen's
+  rig's stream (2037).
 
 ### D8. Provenance
 

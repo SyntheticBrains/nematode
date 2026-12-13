@@ -68,6 +68,12 @@ def _grade(args: argparse.Namespace) -> int:
             "bands": version,
             "bands_sha256": file_sha256(data.path("benchmark", bands_name)),
         }
+        # A chemotaxis family is read against Chen's recordings' field, so its file is part of
+        # what the grade depends on.
+        if "chemotaxis_import" in result:
+            result["wormbench"]["chen_tracks_sha256"] = file_sha256(
+                data.path("benchmark", "chen2025_tracks.npz"),
+            )
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
     except (OSError, ValueError) as error:
@@ -236,14 +242,20 @@ def main(argv: list[str] | None = None) -> int:
     """Run the ``wormbench`` command."""
     parser = argparse.ArgumentParser(prog="wormbench", description=DESCRIPTION)
     sub = parser.add_subparsers(dest="command", required=True)
-    grade = sub.add_parser("grade", help="grade a manifest of tracks")
+    grade = sub.add_parser(
+        "grade",
+        help="grade a manifest of tracks: small_lawn, uniform_lawn, local_search, chemotaxis",
+    )
     grade.add_argument("--manifest", type=Path, required=True)
     grade.add_argument("--out", type=Path, required=True)
     grade.add_argument("--bands", choices=VERSIONS, default=None)
     grade.add_argument(
         "--simulated",
         action="store_true",
-        help="measure each animal as the tracker would, from its primitive labels and seed",
+        help=(
+            "measure each animal as the tracker would, from its primitive labels and seed "
+            "(chemotaxis on Chen's rig)"
+        ),
     )
     grade.set_defaults(run=_grade)
     example = sub.add_parser("example", help="write the worked example's cohort and manifest")

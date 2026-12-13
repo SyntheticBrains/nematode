@@ -26,7 +26,7 @@ The benchmark SHALL read tracks as CSV (with a metadata sidecar) or as WCON 1.0'
 The importer SHALL read a `chemotaxis` family whose metadata name a `frame`, either `field` (Chen et
 al. 2025's imaged field, with its origin at the field's corner) or `plate` (the 100 mm square plate
 with the field centred, as `wormbench.odour_field.chen_field()` places it), and an
-`analysis_start_s`. It SHALL refuse a chemotaxis file with no frame, an unknown frame, a lawn, or no
+`analysis_start_s`. It SHALL refuse a chemotaxis file with no frame, an unknown frame, a lawn, an `on_lawn` flag, or no
 `analysis_start_s`, and SHALL refuse the family on `--bands v1`.
 
 The importer SHALL store each animal in the field frame. A plate-frame position SHALL be converted by
@@ -42,7 +42,7 @@ animal. Each animal id SHALL be one unit of the presence test.
 
 With `--simulated`, each animal SHALL cover the window at 1 s and carry its primitive labels and a
 seed. It SHALL be measured over the window on Chen's rig with its own seed, as the project measures
-its simulated chemotaxis.
+its simulated chemotaxis; a tracker model on another stream SHALL be refused.
 
 `track_populations` and `simulated_track_populations` SHALL keep their signatures. The first SHALL
 return a chemotaxis population under the key `chemotaxis`. The second SHALL take the chemotaxis

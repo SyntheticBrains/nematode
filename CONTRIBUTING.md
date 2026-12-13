@@ -269,7 +269,6 @@ Aligned with the [roadmap](docs/roadmap.md):
 - **The body and posture** — Phase 11 opens on them once its plan review is written; the review also weighs the items below ([Logbook 138](docs/experiments/logbooks/138-phase10-synthesis.md), § The shipment decision).
 - **A cross-lab check of the bands** — grade another lab's real worms, first Haley 2025's tracks, against the bands built from Scheer & Bargmann's; if they fail, the bands are specific to one rig.
 - **What a controller needs to predict a mutant** — fitting the wild type does not identify the knockout responses; the candidates are neural constraints, a controller fitted to neural data, and mechanism ablations on mechanistic models.
-- **Chemotaxis for imported tracks in `wormbench`** — an imported track carries no odour field, so its chemotaxis family is not graded ([data/benchmark/IMPORT.md](data/benchmark/IMPORT.md)).
 - **Environment vectorisation** — a vmappable `Continuous2DEnvironment` is the binding constraint on Phase 6b's NEAT topology search.
 - **Validation** — named-neuron grounding (NeuroPAL/WormID) for the connectome brain.
 - **Reproductions** — rerun a logbook on your hardware and report what you get; discrepancies are findings.

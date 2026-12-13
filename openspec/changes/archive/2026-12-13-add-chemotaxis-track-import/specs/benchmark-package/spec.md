@@ -63,7 +63,8 @@ Neither writer SHALL write a file the importer would read differently from the t
   unlike its sample count, samples not 1 s apart, or a seed that is not an integer;
 - metadata whose lawn the importer would read back otherwise: a uniform well without a uniform lawn,
   local search or chemotaxis with a lawn, or a start that is not finite;
-- chemotaxis metadata with no `frame` or an unknown one;
+- chemotaxis metadata with no `frame` or an unknown one, a frame on any other family, and a
+  chemotaxis track carrying an `on_lawn` flag, in either format;
 - in WCON, a lawn family's track carrying an `on_lawn` flag, since WCON's core has none, or a lawn
   family's metadata holding no lawn.
 

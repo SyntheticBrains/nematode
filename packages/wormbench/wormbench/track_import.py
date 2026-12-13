@@ -9,17 +9,27 @@ Two formats are read:
   WCON gives custom fields. A skeleton per time is reduced to its middle point, since the grader
   reads the midbody; origin offsets (``ox``, ``oy``) are added; ``null`` is a missing sample.
 
-The metadata name the ``family`` (``small_lawn``, ``uniform_lawn`` or ``local_search``), the
-``analysis_start_s`` at which the family's window begins, the length ``units`` and the ``lawn``:
-``{"centre": [x, y], "radius": r}``, ``{"centre": [x, y], "radii": [...]}`` at equally spaced angles
-from +x, or ``"uniform"``. Each track is resampled to 1 s, its lawn membership marked by the column,
-the boundary or the uniform well, and converted to the per-second steps the grader reads, cut to its
-family's window.
+The metadata name the ``family`` (``small_lawn``, ``uniform_lawn``, ``local_search`` or
+``chemotaxis``), the ``analysis_start_s`` at which the family's window begins, the length ``units``
+and, for a lawn family, the ``lawn``: ``{"centre": [x, y], "radius": r}``,
+``{"centre": [x, y], "radii": [...]}`` at equally spaced angles from +x, or ``"uniform"``. Each
+track is resampled to 1 s, its lawn membership marked by the column, the boundary or the uniform
+well, and converted to the per-second steps the grader reads, cut to its family's window.
+
+A chemotaxis file is placed in Chen et al. 2025's measured butanone field by its ``frame``:
+``field``, the imaged field's own frame with its origin at the field's corner, or ``plate``, the
+100 mm square plate with the field centred (:func:`wormbench.odour_field.chen_field`). Its
+animals are stored in the field frame, a plate position less the field's origin, so the grader reads
+either frame the same way. It has no lawn, and its window is the assay's
+:data:`CHEMOTAXIS_SAMPLES` seconds from ``analysis_start_s``, which it must state. A real track
+keeps its samples in the window and need not cover it, since a tracker loses worms and may give
+each fragment its own id.
 """
 
 from __future__ import annotations
 
 import csv
+import dataclasses
 import json
 import math
 from dataclasses import dataclass
@@ -60,11 +70,20 @@ TIME_S: dict[str, float] = {
     "hour": 3600.0,
     "hours": 3600.0,
 }
+# The chemotaxis assay's window: the 30 min a simulated worm spends in Chen's field, and the span
+# of Chen's recordings.
+CHEMOTAXIS_SAMPLES = 1800
+CHEMOTAXIS = "chemotaxis"
 FAMILY_SAMPLES = {
     "small_lawn": g.LAWN_SAMPLES,
     "uniform_lawn": g.LAWN_SAMPLES,
     "local_search": g.SEARCH_SAMPLES,
+    CHEMOTAXIS: CHEMOTAXIS_SAMPLES,
 }
+# The lawn families, whose samples are marked on or off the lawn.
+LAWN_FAMILIES = ("small_lawn", "uniform_lawn")
+# A chemotaxis file's frame: Chen's imaged field, or the plate with the field centred.
+FRAMES = ("field", "plate")
 WCON_CORE = {"units", "data", "metadata"}
 WCON_RECORD = {"id", "t", "x", "y", "ox", "oy", "cx", "cy", "head", "ventral", "px", "py", "ptail"}
 MAX_GAP_S = 1.0
@@ -89,11 +108,15 @@ class Lawn:
 
 @dataclass(frozen=True)
 class AssayMetadata:
-    """What a set of tracks needs to be graded: its family, its window's start and its lawn."""
+    """What a set of tracks needs to be graded: its family, its window's start and its lawn.
+
+    ``frame`` is a chemotaxis file's frame, ``field`` or ``plate``, and None for every other family.
+    """
 
     family: str
     analysis_start_s: float
     lawn: Lawn | None
+    frame: str | None = None
 
 
 @dataclass(frozen=True)
@@ -126,6 +149,8 @@ def parse_metadata(raw: dict[str, Any]) -> AssayMetadata:
     if family not in FAMILY_SAMPLES:
         msg = f"family {family!r}; expected one of {sorted(FAMILY_SAMPLES)}"
         raise ValueError(msg)
+    if family == CHEMOTAXIS:
+        return _chemotaxis_metadata(raw)
     start = float(raw.get("analysis_start_s", 0.0))
     lawn_raw = raw.get("lawn")
     if family == "local_search":
@@ -147,6 +172,28 @@ def parse_metadata(raw: dict[str, Any]) -> AssayMetadata:
     return AssayMetadata(family=family, analysis_start_s=start, lawn=lawn)
 
 
+def _chemotaxis_metadata(raw: dict[str, Any]) -> AssayMetadata:
+    """Return a chemotaxis file's metadata: its frame and window start, both stated, and no lawn."""
+    frame = raw.get("frame")
+    if frame not in FRAMES:
+        msg = (
+            "a chemotaxis file needs a frame, 'field' (Chen's imaged field) or 'plate' (the "
+            f"100 mm plate with the field centred), not {frame!r}"
+        )
+        raise ValueError(msg)
+    if "lawn" in raw:
+        msg = "a chemotaxis file is off food in Chen's field: its metadata hold no lawn"
+        raise ValueError(msg)
+    if "analysis_start_s" not in raw:
+        msg = "a chemotaxis file needs analysis_start_s, the second its 1,800-s window begins"
+        raise ValueError(msg)
+    start = float(raw["analysis_start_s"])
+    if not math.isfinite(start):
+        msg = "analysis_start_s must be finite"
+        raise ValueError(msg)
+    return AssayMetadata(family=CHEMOTAXIS, analysis_start_s=start, lawn=None, frame=frame)
+
+
 def _scale_lawn(lawn: Lawn | None, scale: float) -> Lawn | None:
     if lawn is None or lawn.uniform:
         return lawn
@@ -166,11 +213,7 @@ def read_csv(path: Path) -> tuple[list[ImportedTrack], AssayMetadata]:
         pixels_allowed=True,
     )
     metadata = parse_metadata(sidecar)
-    metadata = AssayMetadata(
-        metadata.family,
-        metadata.analysis_start_s,
-        _scale_lawn(metadata.lawn, scale),
-    )
+    metadata = dataclasses.replace(metadata, lawn=_scale_lawn(metadata.lawn, scale))
     rows: dict[str, list[tuple[float, float, float, float | None]]] = {}
     with path.open(newline="") as handle:
         reader = csv.DictReader(handle)
@@ -241,11 +284,7 @@ def read_wcon(path: Path) -> tuple[list[ImportedTrack], AssayMetadata]:
     x_scale = _length_scale(str(units.get("x", "mm")), None, pixels_allowed=False)
     y_scale = _length_scale(str(units.get("y", "mm")), None, pixels_allowed=False)
     metadata = parse_metadata(document[METADATA_KEY])
-    metadata = AssayMetadata(
-        metadata.family,
-        metadata.analysis_start_s,
-        _scale_lawn(metadata.lawn, x_scale),
-    )
+    metadata = dataclasses.replace(metadata, lawn=_scale_lawn(metadata.lawn, x_scale))
     records = document["data"] if isinstance(document["data"], list) else [document["data"]]
     merged: dict[str, dict[float, tuple[float, float]]] = {}
     for record in records:
@@ -369,15 +408,113 @@ def to_steps(x: np.ndarray, y: np.ndarray, on_lawn: np.ndarray | None) -> list[B
     ]
 
 
-def import_population(path: Path) -> tuple[str, list[list[BehaviourStep]]]:
-    """Return a file's family and its animals' steps, each cut to the family's window.
+@dataclass(frozen=True)
+class WindowCounts:
+    """A chemotaxis file's present samples: inside its window, and outside it (not graded)."""
+
+    in_window: int = 0
+    outside_window: int = 0
+
+    def __add__(self, other: WindowCounts) -> WindowCounts:
+        """Return the two files' counts summed."""
+        return WindowCounts(
+            self.in_window + other.in_window,
+            self.outside_window + other.outside_window,
+        )
+
+
+def field_origin() -> tuple[float, float]:
+    """Return the measured field's origin on Chen's plate, in mm, as the native grading uses it."""
+    from wormbench.odour_field import chen_field
+
+    return chen_field().origin_mm
+
+
+def _file_origin(frame: str | None) -> tuple[float, float] | None:
+    """Return the origin a file's positions lose, read once per file; None in the field frame."""
+    return None if frame == "field" else field_origin()
+
+
+def _to_field_frame(
+    x: np.ndarray,
+    y: np.ndarray,
+    origin: tuple[float, float] | None,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return positions in the field frame: a plate position less the field's origin."""
+    if origin is None:
+        return x, y
+    return x - origin[0], y - origin[1]
+
+
+def _window_mask(t: np.ndarray, start: float) -> np.ndarray:
+    """Return which 1-s samples fall in the chemotaxis window ``[start, start + 1800)``."""
+    relative = t - start
+    return (relative > -TIME_EPS) & (relative < CHEMOTAXIS_SAMPLES - TIME_EPS)
+
+
+def import_chemotaxis(path: Path) -> tuple[list[list[BehaviourStep]], WindowCounts]:
+    """Return a real chemotaxis file's animals in the field frame, and its window counts.
+
+    Each animal keeps its 1-s samples in the window, from its first to its last; it need not
+    start at the window or cover it.
 
     Raises
     ------
     ValueError
-        If an animal's track starts after the window, or is shorter than the window.
+        If the file is not a chemotaxis file, an animal carries a lawn flag, or an animal has no
+        present sample in the window.
     """
     tracks, metadata = read_tracks(path)
+    if metadata.family != CHEMOTAXIS:
+        msg = f"{path} declares family {metadata.family!r}, not {CHEMOTAXIS!r}"
+        raise ValueError(msg)
+    return _chemotaxis_animals(tracks, metadata)
+
+
+def _chemotaxis_animals(
+    tracks: list[ImportedTrack],
+    metadata: AssayMetadata,
+) -> tuple[list[list[BehaviourStep]], WindowCounts]:
+    """Return a chemotaxis file's windowed animals in the field frame, and its window counts."""
+    origin = _file_origin(metadata.frame)
+    animals, counts = [], WindowCounts()
+    for track in tracks:
+        if track.on_lawn is not None:
+            msg = f"{track.animal}: a chemotaxis track is off food and carries no on_lawn flag"
+            raise ValueError(msg)
+        x, y, _ = resample_1s(track)
+        t = float(track.t_s[0]) + np.arange(len(x), dtype=float)
+        keep = _window_mask(t, metadata.analysis_start_s)
+        present = np.isfinite(x) & np.isfinite(y)
+        inside = int((keep & present).sum())
+        if inside == 0:
+            msg = (
+                f"{track.animal}: no sample in the chemotaxis window, "
+                f"{metadata.analysis_start_s:g} s to {metadata.analysis_start_s + 1800:g} s"
+            )
+            raise ValueError(msg)
+        counts += WindowCounts(inside, int((~keep & present).sum()))
+        kept = np.flatnonzero(keep)
+        span = slice(int(kept[0]), int(kept[-1]) + 1)
+        fx, fy = _to_field_frame(x[span], y[span], origin)
+        animals.append(to_steps(fx, fy, None))
+    return animals, counts
+
+
+def import_population(path: Path) -> tuple[str, list[list[BehaviourStep]]]:
+    """Return a file's family and its animals' steps, each cut to the family's window.
+
+    A chemotaxis file's animals are in the field frame (:func:`import_chemotaxis`).
+
+    Raises
+    ------
+    ValueError
+        If an animal's track starts after the window, or is shorter than the window; for
+        chemotaxis, if an animal has no sample in the window.
+    """
+    tracks, metadata = read_tracks(path)
+    if metadata.family == CHEMOTAXIS:
+        return CHEMOTAXIS, _chemotaxis_animals(tracks, metadata)[0]
     samples = FAMILY_SAMPLES[metadata.family]
     animals = []
     for track in tracks:
@@ -536,19 +673,98 @@ def read_simulated(path: Path) -> tuple[list[SimulatedTrack], AssayMetadata]:
     return read_simulated_wcon(path)
 
 
+def _simulated_window(simulated: SimulatedTrack, start: float) -> tuple[int, int]:
+    """Return where a simulated chemotaxis track's window starts, and its seed; or refuse it."""
+    track = simulated.track
+    if track.on_lawn is not None:
+        msg = f"{track.animal}: a chemotaxis track is off food and carries no on_lawn flag"
+        raise ValueError(msg)
+    offset = start - float(track.t_s[0])
+    first = round(offset)
+    if offset < -TIME_EPS:
+        msg = f"{track.animal}: a simulated track starts {-offset:g} s after its window"
+        raise ValueError(msg)
+    if abs(offset - first) > TIME_EPS:
+        msg = f"{track.animal}: a simulated window must start on one of the track's own seconds"
+        raise ValueError(msg)
+    if len(track.t_s) - first < CHEMOTAXIS_SAMPLES:
+        msg = f"{track.animal}: a simulated track does not cover its {CHEMOTAXIS_SAMPLES}-s window"
+        raise ValueError(msg)
+    if simulated.seed is None:
+        msg = f"{track.animal}: a measured family's simulated track needs a seed"
+        raise ValueError(msg)
+    return first, simulated.seed
+
+
+def import_simulated_chemotaxis(
+    path: Path,
+    model: Any,  # noqa: ANN401 - a measurement.TrackerModel
+) -> tuple[list[tuple[int | None, list[BehaviourStep]]], WindowCounts]:
+    """Return a simulated chemotaxis file's seeds and measured windows, and its window counts.
+
+    As the project measures its simulated chemotaxis: each animal's window is cut, measured on
+    Chen's rig with the animal's own seed, and only then moved into the field frame.
+
+    Raises
+    ------
+    ValueError
+        If ``model`` is not on Chen's rig's stream, an animal carries a lawn flag, does not cover
+        the window at 1 s from a whole second, or has no seed.
+    """
+    from wormbench import measurement as mm
+
+    if model.stream_key != mm.CHEMOTAXIS_STREAM:
+        msg = (
+            f"simulated chemotaxis is measured on Chen's rig, stream {mm.CHEMOTAXIS_STREAM}; "
+            f"this tracker model draws on stream {model.stream_key}"
+        )
+        raise ValueError(msg)
+    tracks, metadata = read_simulated(path)
+    if metadata.family != CHEMOTAXIS:
+        msg = f"{path} declares family {metadata.family!r}, not {CHEMOTAXIS!r}"
+        raise ValueError(msg)
+    origin = _file_origin(metadata.frame)
+    animals, counts = [], WindowCounts()
+    for simulated in tracks:
+        track = simulated.track
+        first, seed = _simulated_window(simulated, metadata.analysis_start_s)
+        span = slice(first, first + CHEMOTAXIS_SAMPLES)
+        x, y = np.asarray(track.x_mm, dtype=float), np.asarray(track.y_mm, dtype=float)
+        present = np.isfinite(x) & np.isfinite(y)
+        inside = int(present[span].sum())
+        counts += WindowCounts(inside, int(present.sum()) - inside)
+        steps = to_steps(x[span], y[span], None)
+        for step, label in zip(steps, simulated.primitives[span], strict=True):
+            step.primitive = label
+        steps = mm.measure(steps, seed, model)
+        if origin is not None:
+            for step in steps:
+                step.x, step.y = step.x - origin[0], step.y - origin[1]
+        animals.append((seed, steps))
+    return animals, counts
+
+
 def import_simulated_population(
     path: Path,
     model: Any,  # noqa: ANN401 - a measurement.TrackerModel
+    *,
+    chemotaxis_model: Any = None,  # noqa: ANN401 - a measurement.TrackerModel
 ) -> tuple[str, list[tuple[int | None, list[BehaviourStep]]]]:
     """Return a simulated file's family and each animal's seed and measured, windowed steps.
 
     As the project grades its own simulated tracks: lawn membership from the exact positions, then
-    the whole track measured on its own seed (on Scheer's rig only), then the family's window.
-    Local search is never measured.
+    the whole track measured on its own seed (on Scheer's rig only, ``model``), then the family's
+    window. Local search is never measured. A chemotaxis file's windows are measured on
+    ``chemotaxis_model``, Chen's rig, which it needs (:func:`import_simulated_chemotaxis`).
     """
     from wormbench import measurement as mm
 
     tracks, metadata = read_simulated(path)
+    if metadata.family == CHEMOTAXIS:
+        if chemotaxis_model is None:
+            msg = f"{path}: simulated chemotaxis is measured on Chen's rig: pass its model"
+            raise ValueError(msg)
+        return CHEMOTAXIS, import_simulated_chemotaxis(path, chemotaxis_model)[0]
     samples = FAMILY_SAMPLES[metadata.family]
     measured = metadata.family in MEASURED_FAMILIES
     animals = []

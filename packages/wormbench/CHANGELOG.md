@@ -6,8 +6,14 @@ All notable changes to `wormbench` are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- `wormbench grade` grades a `chemotaxis` family from `--bands v2`, on Chen et al. 2025's naive N2 butanone assay and its measured field, so a manifest of all four families has a D. A chemotaxis file's metadata name a `frame`, `field` (Chen's imaged field) or `plate` (the 100 mm plate with the field centred), and an `analysis_start_s`; the window is 1,800 s, a real track need not cover it, and samples outside the field are missing. With `--simulated`, each chemotaxis animal is measured on Chen's rig with its own seed. The grading reports the samples left outside the window or the field under `chemotaxis_import`, and the provenance block adds Chen's tracks' SHA-256. Chen's tracks are not in the package: `wormbench data fetch` downloads them. A manifest without a chemotaxis line never reads them.
+- `wormbench wcon`, `write_csv` and `write_wcon` carry a chemotaxis file's frame. `simulated_track_populations` and `import_simulated_population` take the chemotaxis tracker model as the keyword `chemotaxis_model`, and refuse a simulated chemotaxis file without it, or with a model not on Chen's rig's stream.
+
 ### Changed
 
+- With `--simulated`, a seed is refused only when two animals of the same family share it. One animal's assays in different families may share its seed, as the project measures every assay of an animal on that animal's seed. Every manifest 1.0.1 accepted is graded the same.
 - The shipped `benchmark/PROVENANCE.md` names `wormbench.references` as the reader and the Zenodo deposit as the fetched files' home. No checksum, licence or file list changed.
 
 ## [1.0.1] - 2026-11-28

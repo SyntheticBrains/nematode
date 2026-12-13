@@ -31,7 +31,13 @@ Cases:
 - **builder:** bands at an unvendored size on every builder path, and the builder at the vendored
   sizes against the vendored v1 bands;
 - **c1 record:** C.1's v3 answer re-graded at its grading base, compared with Logbook 124's
-  committed values as well as with the baseline.
+  committed values as well as with the baseline;
+- **simulated tracks:** the capture set's small-lawn, uniform-well and local-search animals written
+  as simulated CSVs (labels and seeds; the two lawn families on distinct seeds, local search with
+  none) and graded through ``grade_track_manifest(simulated=True)`` on v2 to v4.
+
+The simulated-tracks case was added after the move. Its inputs are made only where they are
+missing, so a build pinned before it keeps its other inputs unchanged.
 """
 
 from __future__ import annotations
@@ -48,7 +54,16 @@ from pathlib import Path
 from typing import Any
 
 DESCRIPTION = "Byte-identity check for moving the benchmark grader into its own package."
-CASES = ("tracks", "batched", "captures", "no_presence", "mutants", "builder", "c1_record")
+CASES = (
+    "tracks",
+    "batched",
+    "captures",
+    "no_presence",
+    "mutants",
+    "builder",
+    "c1_record",
+    "simulated_tracks",
+)
 VERSIONS = ("v1", "v2", "v3", "v4")
 CONTROLLERS = ("constant", "pirouette")
 SEEDS_A = "9101-9164"
@@ -188,12 +203,55 @@ def _make_inputs(inputs: Path, modules: dict[str, Any]) -> None:
         path.write_text(json.dumps({"assay": trajectories.assay, "runs": runs}))
         lines.append(f"{family} {path.resolve()}\n")
     (inputs / "captures.txt").write_text("".join(lines))
+    _make_simulated_inputs(inputs)
     pins = {
         str(p.relative_to(inputs)): _sha256(p)
         for p in sorted(inputs.rglob("*"))
         if p.is_file() and p.name != "pins.json"
     }
     _write(inputs / "pins.json", pins)
+
+
+# The uniform well's animals are measured on seeds offset from the small lawn's, so a manifest-wide
+# seed rule accepts the manifest as well as a per-family one.
+UNIFORM_SEED_OFFSET = 1000
+
+
+def _make_simulated_inputs(inputs: Path) -> None:
+    """Write the capture set's animals as simulated CSVs, with labels and seeds, and a manifest."""
+    import numpy as np
+    from wormbench import track_export as te
+    from wormbench import track_import as ti
+
+    directory = inputs / "simulated"
+    directory.mkdir(parents=True, exist_ok=True)
+    lines = []
+    for family in ("small_lawn", "uniform_lawn", "local_search"):
+        data = json.loads((inputs / "captures" / f"{family}.json").read_text())
+        first = int(data["assay"]["analysis_steps"][0])
+        offset = UNIFORM_SEED_OFFSET if family == "uniform_lawn" else 0
+        tracks = []
+        for run in data["runs"]:
+            steps = run["steps"]
+            t = np.arange(len(steps), dtype=float)
+            on_lawn = None
+            if family != "local_search":
+                on_lawn = np.array([float(bool(s["on_lawn"])) for s in steps])
+            track = ti.ImportedTrack(
+                animal=f"{family}_{run['seed']}",
+                t_s=t,
+                x_mm=np.array([s["x"] for s in steps], dtype=float),
+                y_mm=np.array([s["y"] for s in steps], dtype=float),
+                on_lawn=on_lawn,
+            )
+            seed = None if family == "local_search" else int(run["seed"]) + offset
+            labels = tuple(str(s["primitive"]) for s in steps)
+            tracks.append(ti.SimulatedTrack(track=track, primitives=labels, seed=seed))
+        lawn = None if family == "local_search" else ti.Lawn()
+        metadata = ti.AssayMetadata(family=family, analysis_start_s=float(first), lawn=lawn)
+        path = te.write_csv(directory / f"{family}.csv", tracks, metadata)
+        lines.append(f"{family} {path.resolve()}\n")
+    (inputs / "simulated.txt").write_text("".join(lines))
 
 
 def _verify_inputs(inputs: Path) -> None:
@@ -250,6 +308,18 @@ def _case_captures(out: Path, inputs: Path, modules: dict[str, Any]) -> None:
         target = out / f"captures_{version}.json"
         manifest = inputs / "captures.txt"
         bg.main(["captures", "--manifest", str(manifest), "--out", str(target), "--bands", version])
+
+
+def _case_simulated_tracks(out: Path, inputs: Path, modules: dict[str, Any]) -> None:
+    if "wormbench" not in modules:
+        msg = "the simulated-tracks case grades through wormbench, absent from this tree"
+        raise SystemExit(msg)
+    from wormbench import grade as wg
+
+    for version in ("v2", "v3", "v4"):
+        graded = wg.grade_track_manifest(inputs / "simulated.txt", version, simulated=True)
+        graded["manifest"] = "simulated.txt"
+        _write(out / f"simulated_tracks_{version}.json", graded)
 
 
 def _constant(bg: Any) -> Any:  # noqa: ANN401 - a controller factory
@@ -364,6 +434,7 @@ RUNNERS = {
     "mutants": _case_mutants,
     "builder": _case_builder,
     "c1_record": _case_c1_record,
+    "simulated_tracks": _case_simulated_tracks,
 }
 
 
@@ -381,6 +452,7 @@ CASE_OUTPUTS = {
     "mutants": "mutants",
     "builder": "builder",
     "c1_record": "c1_record",
+    "simulated_tracks": "simulated_tracks_",
 }
 
 
@@ -419,6 +491,33 @@ def _compare(build: Path, cases: list[str]) -> dict[str, Any]:
     }
 
 
+def _ensure_inputs(inputs: Path, stage: str, modules: dict[str, Any]) -> None:
+    """Make the shared inputs on a baseline where any are missing, then check them against pins.
+
+    A build pinned before the simulated-track case gains only that case's inputs, so the inputs
+    every other case reads are left as they were pinned.
+    """
+    if not (inputs / "pins.json").exists():
+        if stage != "baseline":
+            msg = "no pinned inputs: run the baseline first"
+            raise SystemExit(msg)
+        _make_inputs(inputs, modules)
+    elif not (inputs / "simulated.txt").exists():
+        if stage != "baseline":
+            msg = "no simulated-track inputs: run the baseline first"
+            raise SystemExit(msg)
+        _make_simulated_inputs(inputs)
+        pins = json.loads((inputs / "pins.json").read_text())
+        pins |= {
+            str(p.relative_to(inputs)): _sha256(p)
+            for p in sorted((inputs / "simulated").rglob("*"))
+            if p.is_file()
+        }
+        pins["simulated.txt"] = _sha256(inputs / "simulated.txt")
+        _write(inputs / "pins.json", pins)
+    _verify_inputs(inputs)
+
+
 def main(argv: list[str] | None = None) -> int:
     """CLI: run one stage's cases in one tree, and on ``check`` compare with the baseline."""
     parser = argparse.ArgumentParser(description=DESCRIPTION)
@@ -443,12 +542,7 @@ def main(argv: list[str] | None = None) -> int:
     modules = _import_tree(tree)
     identity = _guard(tree, args.stage, modules)
     inputs = build / "inputs"
-    if not (inputs / "pins.json").exists():
-        if args.stage != "baseline":
-            msg = "no pinned inputs: run the baseline first"
-            raise SystemExit(msg)
-        _make_inputs(inputs, modules)
-    _verify_inputs(inputs)
+    _ensure_inputs(inputs, args.stage, modules)
     if args.stage == "check":
         base_identity = json.loads((build / "baseline" / "identity.json").read_text())
         if (
