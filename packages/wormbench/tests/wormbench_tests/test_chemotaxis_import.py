@@ -357,3 +357,53 @@ def test_a_chemotaxis_grading_without_chens_file_is_one_line(
     manifest.write_text(f"chemotaxis {path.name}\n")
     with pytest.raises(SystemExit, match="wormbench data fetch"):
         cli.main(["grade", "--manifest", str(manifest), "--out", str(tmp_path / "g.json")])
+
+
+@pytest.mark.parametrize("start", [None, "soon", [0.0], {"s": 0}])
+def test_a_start_that_is_not_a_number_is_refused(start: object) -> None:
+    """A window start that cannot be read as seconds is refused with its value, not a traceback."""
+    raw = {"family": "chemotaxis", "frame": "field", "analysis_start_s": start}
+    with pytest.raises(ValueError, match="analysis_start_s must be a number of seconds"):
+        ti.parse_metadata(raw)
+
+
+def _whole_grid_reading(
+    track: ti.ImportedTrack,
+    start: float,
+) -> tuple[np.ndarray, np.ndarray, int, int]:
+    """Return the window and counts read from the whole 1-s grid, as they were read before."""
+    x, y, _ = ti.resample_1s(track)
+    keep = ti._window_mask(float(track.t_s[0]) + np.arange(len(x), dtype=float), start)
+    present = np.isfinite(x) & np.isfinite(y)
+    kept = np.flatnonzero(keep)
+    span = slice(int(kept[0]), int(kept[-1]) + 1)
+    return x[span], y[span], int((keep & present).sum()), int((~keep & present).sum())
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_the_window_is_read_exactly_as_from_the_whole_grid(seed: int) -> None:
+    """Irregular times, gaps and missing samples: the window and counts match the whole grid's."""
+    rng = np.random.default_rng(seed)
+    t = np.cumsum(rng.choice([0.25, 0.5, 1.0, 1.0, 1.7, 3.0], size=5000)) + rng.uniform(-50, 50)
+    x = np.cumsum(rng.normal(0.0, 0.1, len(t)))
+    y = np.cumsum(rng.normal(0.0, 0.1, len(t)))
+    x[rng.random(len(t)) < 0.02] = math.nan
+    track = ti.ImportedTrack(animal="w", t_s=t, x_mm=x, y_mm=y)
+    start = float(rng.uniform(t[0] - 200, t[-1] - 100))
+    metadata = ti.AssayMetadata("chemotaxis", start, None, frame="field")
+    (steps,), counts = ti._chemotaxis_animals([track], metadata)
+    ex, ey, inside, outside = _whole_grid_reading(track, start)
+    assert counts == ti.WindowCounts(inside, outside)
+    assert outside > 0
+    found = np.array([(s.x, s.y) for s in steps])
+    assert np.array_equal(found, np.column_stack([ex, ey]), equal_nan=True)
+
+
+def test_a_stray_far_off_sample_costs_only_the_window() -> None:
+    """A sample years after the window adds one present second outside it, and no grid to read."""
+    t = np.concatenate([np.arange(0.0, 2000.0), [1e12]])
+    track = ti.ImportedTrack(animal="w", t_s=t, x_mm=np.ones(len(t)), y_mm=np.ones(len(t)))
+    metadata = ti.AssayMetadata("chemotaxis", 100.0, None, frame="field")
+    (steps,), counts = ti._chemotaxis_animals([track], metadata)
+    assert len(steps) == WINDOW
+    assert counts == ti.WindowCounts(WINDOW, 2000 - WINDOW + 1)

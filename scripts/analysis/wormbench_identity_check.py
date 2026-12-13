@@ -491,18 +491,23 @@ def _compare(build: Path, cases: list[str]) -> dict[str, Any]:
     }
 
 
-def _ensure_inputs(inputs: Path, stage: str, modules: dict[str, Any]) -> None:
+def _ensure_inputs(
+    inputs: Path,
+    stage: str,
+    modules: dict[str, Any],
+    cases: list[str],
+) -> None:
     """Make the shared inputs on a baseline where any are missing, then check them against pins.
 
-    A build pinned before the simulated-track case gains only that case's inputs, so the inputs
-    every other case reads are left as they were pinned.
+    A build pinned before the simulated-track case gains only that case's inputs, and only when the
+    case is run, so the inputs every other case reads are left as they were pinned.
     """
     if not (inputs / "pins.json").exists():
         if stage != "baseline":
             msg = "no pinned inputs: run the baseline first"
             raise SystemExit(msg)
         _make_inputs(inputs, modules)
-    elif not (inputs / "simulated.txt").exists():
+    elif "simulated_tracks" in cases and not (inputs / "simulated.txt").exists():
         if stage != "baseline":
             msg = "no simulated-track inputs: run the baseline first"
             raise SystemExit(msg)
@@ -542,7 +547,7 @@ def main(argv: list[str] | None = None) -> int:
     modules = _import_tree(tree)
     identity = _guard(tree, args.stage, modules)
     inputs = build / "inputs"
-    _ensure_inputs(inputs, args.stage, modules)
+    _ensure_inputs(inputs, args.stage, modules, cases)
     if args.stage == "check":
         base_identity = json.loads((build / "baseline" / "identity.json").read_text())
         if (

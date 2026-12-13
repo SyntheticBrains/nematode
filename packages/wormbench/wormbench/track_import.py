@@ -187,7 +187,11 @@ def _chemotaxis_metadata(raw: dict[str, Any]) -> AssayMetadata:
     if "analysis_start_s" not in raw:
         msg = "a chemotaxis file needs analysis_start_s, the second its 1,800-s window begins"
         raise ValueError(msg)
-    start = float(raw["analysis_start_s"])
+    try:
+        start = float(raw["analysis_start_s"])
+    except (TypeError, ValueError) as error:
+        msg = f"analysis_start_s must be a number of seconds, not {raw['analysis_start_s']!r}"
+        raise ValueError(msg) from error
     if not math.isfinite(start):
         msg = "analysis_start_s must be finite"
         raise ValueError(msg)
@@ -337,7 +341,21 @@ def resample_1s(track: ImportedTrack) -> tuple[np.ndarray, np.ndarray, np.ndarra
     on-lawn flag takes the nearest sample's. A track already at 1 s passes through unchanged.
     """
     t = np.asarray(track.t_s, dtype=float)
-    grid = t[0] + np.arange(math.floor(t[-1] - t[0] + TIME_EPS) + 1, dtype=float)
+    steps = np.arange(math.floor(t[-1] - t[0] + TIME_EPS) + 1, dtype=float)
+    return _resample_at(track, steps)
+
+
+def _resample_at(
+    track: ImportedTrack,
+    steps: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray | None]:
+    """Return :func:`resample_1s`'s values at the given whole seconds from the first sample.
+
+    Each value depends only on its own second and the samples either side of it, so a subset of
+    seconds gives exactly the values the whole grid gives there.
+    """
+    t = np.asarray(track.t_s, dtype=float)
+    grid = t[0] + steps
     right = np.minimum(np.searchsorted(t, grid - TIME_EPS, side="left"), len(t) - 1)
     exact = np.abs(t[right] - grid) <= TIME_EPS
     left = np.maximum(right - 1, 0)
@@ -482,23 +500,51 @@ def _chemotaxis_animals(
         if track.on_lawn is not None:
             msg = f"{track.animal}: a chemotaxis track is off food and carries no on_lawn flag"
             raise ValueError(msg)
-        x, y, _ = resample_1s(track)
-        t = float(track.t_s[0]) + np.arange(len(x), dtype=float)
-        keep = _window_mask(t, metadata.analysis_start_s)
-        present = np.isfinite(x) & np.isfinite(y)
-        inside = int((keep & present).sum())
+        window = _window_steps(track, metadata.analysis_start_s)
+        x, y, _ = _resample_at(track, window)
+        inside = int((np.isfinite(x) & np.isfinite(y)).sum())
         if inside == 0:
             msg = (
                 f"{track.animal}: no sample in the chemotaxis window, "
                 f"{metadata.analysis_start_s:g} s to {metadata.analysis_start_s + 1800:g} s"
             )
             raise ValueError(msg)
-        counts += WindowCounts(inside, int((~keep & present).sum()))
-        kept = np.flatnonzero(keep)
-        span = slice(int(kept[0]), int(kept[-1]) + 1)
-        fx, fy = _to_field_frame(x[span], y[span], origin)
+        counts += WindowCounts(inside, _present_outside(track, metadata.analysis_start_s))
+        fx, fy = _to_field_frame(x, y, origin)
         animals.append(to_steps(fx, fy, None))
     return animals, counts
+
+
+def _last_step(track: ImportedTrack) -> int:
+    t = np.asarray(track.t_s, dtype=float)
+    return math.floor(t[-1] - t[0] + TIME_EPS)
+
+
+def _window_steps(track: ImportedTrack, start: float) -> np.ndarray:
+    """Return the track's whole seconds, from its first sample, that fall in the window.
+
+    Only the seconds around the window are considered, so a track whose clock runs far beyond it
+    costs no more than the window.
+    """
+    first = float(track.t_s[0])
+    low = max(0, math.floor(start - first) - 1)
+    high = min(_last_step(track), math.ceil(start + CHEMOTAXIS_SAMPLES - first) + 1)
+    steps = np.arange(low, high + 1, dtype=float)
+    return steps[_window_mask(first + steps, start)]
+
+
+def _present_outside(track: ImportedTrack, start: float) -> int:
+    """Return how many of the track's resampled seconds are present and outside the window.
+
+    A present second has a sample within 1 s of it, so only the seconds next to a sample are read.
+    """
+    t = np.asarray(track.t_s, dtype=float)
+    base = np.floor(t - t[0])
+    near = np.unique(np.concatenate([base - 1, base, base + 1, base + 2]))
+    steps = near[(near >= 0) & (near <= _last_step(track))]
+    x, y, _ = _resample_at(track, steps)
+    present = np.isfinite(x) & np.isfinite(y)
+    return int((present & ~_window_mask(t[0] + steps, start)).sum())
 
 
 def import_population(path: Path) -> tuple[str, list[list[BehaviourStep]]]:
