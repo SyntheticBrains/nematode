@@ -205,5 +205,5 @@ The merge waits for the maintainer.
 
 ## 9. Follow-up change
 
-- [ ] 9.1 Chemotaxis for imported tracks: Chen et al.'s measured field and an import route, with
-  their own controls.
+- [x] 9.1 Chemotaxis for imported tracks: Chen et al.'s measured field and an import route, with
+  their own controls. *(2026-12-13: change `add-chemotaxis-track-import`, PR #568; released as `wormbench` 1.1.0.)*

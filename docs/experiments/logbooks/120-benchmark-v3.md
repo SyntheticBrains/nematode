@@ -164,4 +164,4 @@ No rule was changed after any of these. The registered readings used fresh seeds
 - **C.1 is refitted on v3,** in its own change. Its fits can no longer pass by reversing half the time. Its registration carries the 3-of-5 probability 0.977, and the oracle shows the new statistics are reachable by C.1's model.
 - **The reported share is the watch.** If a later fit is caught by it (well above 17%) but passes the three statistics, grading it is proposed in a new change, as Part A registers.
 - **C.2 and C.3** fit D_fit, which v3 leaves unchanged. Whether C.2's fit also reads the new statistics is C.2's decision.
-- **Imported tracks** are graded on log early/late for local search. The chemotaxis family, and so both new chemotaxis statistics, still cannot be imported (`data/benchmark/IMPORT.md`).
+- **Imported tracks** are graded on log early/late for local search. The chemotaxis family, and so both new chemotaxis statistics, still cannot be imported (`data/benchmark/IMPORT.md`) *(2026-12-13: they can now, [Logbook 114](114-track-import.md)'s addendum; released in `wormbench` 1.1.0)*.

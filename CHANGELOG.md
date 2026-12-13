@@ -8,7 +8,7 @@ Releases before 0.5.0 are documented on [GitHub Releases](https://github.com/Syn
 
 ### Added
 
-- **Imported tracks reach the chemotaxis family.** `wormbench grade` and `benchmark_grade.py tracks` grade a `chemotaxis` file from v2, placed in Chen et al. 2025's measured field by a required `frame`; `--simulated` measures it on Chen's rig, and seeds need only be unique within a family. The round trip reproduces Chen's six standard recordings and a native simulation's grading exactly ([data/benchmark/IMPORT.md](data/benchmark/IMPORT.md); `track_import_check.py --chemotaxis`).
+- **Imported tracks reach the chemotaxis family.** `wormbench grade` and `benchmark_grade.py tracks` grade a `chemotaxis` file from v2, placed in Chen et al. 2025's measured field by a required `frame`; `--simulated` measures it on Chen's rig, and seeds need only be unique within a family. The round trip reproduces Chen's six standard recordings and a native simulation's grading exactly ([data/benchmark/IMPORT.md](data/benchmark/IMPORT.md); `track_import_check.py --chemotaxis`). Released in `wormbench` 1.1.0 on 2026-12-13.
 
 ## [0.8.0] - 2026-11-28
 
