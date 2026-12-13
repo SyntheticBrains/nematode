@@ -89,8 +89,12 @@ wormbench grade --manifest sim.txt --out sim.json --simulated
 That needs each second's primitive (`run`, `reversal`, `omega` or `delta`) and one integer seed per
 animal: `primitive` and `seed` CSV columns, or a WCON record's `@primitive` (one per time) and
 `@seed`. A simulated track must be sampled every second. A seed used twice within a family is
-refused, since two of its animals would draw the same noise; one animal's assays in different
-families may share its seed. Chemotaxis animals are measured on Chen's rig (below). Local search is
+refused, since two of its animals would draw the same noise. Seeds need not differ across families:
+one animal's assays may share its seed, as the project measures them, and so may different animals
+in different families, such as files that each number their animals from 1. Two such animals on
+the small lawn and in the uniform well draw the same noise sequence, but each family is graded on
+its own against its own bands. Up to 1.0.1, a seed used twice anywhere in a manifest was refused.
+Chemotaxis animals are measured on Chen's rig (below), on a stream of their own. Local search is
 never measured.
 
 ### Chemotaxis

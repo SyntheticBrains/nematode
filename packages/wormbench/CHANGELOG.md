@@ -6,6 +6,10 @@ All notable changes to `wormbench` are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-13
+
+Chemotaxis for imported tracks: every family of the benchmark can now be graded from outside the project.
+
 ### Added
 
 - `wormbench grade` grades a `chemotaxis` family from `--bands v2`, on Chen et al. 2025's naive N2 butanone assay and its measured field, so a manifest of all four families has a D. A chemotaxis file's metadata name a `frame`, `field` (Chen's imaged field) or `plate` (the 100 mm plate with the field centred), and an `analysis_start_s`; the window is 1,800 s, a real track need not cover it, and samples outside the field are missing. With `--simulated`, each chemotaxis animal is measured on Chen's rig with its own seed. The grading reports the samples left outside the window or the field under `chemotaxis_import`, and the provenance block adds Chen's tracks' SHA-256. Chen's tracks are not in the package: `wormbench data fetch` downloads them. A manifest without a chemotaxis line never reads them.
@@ -36,4 +40,5 @@ The first release on PyPI (`pip install wormbench`).
 Uploaded to TestPyPI only. Its check there found the tracebacks that 1.0.1 fixes, and an index never takes the same version twice, so PyPI's first version is 1.0.1.
 
 [1.0.1]: https://github.com/SyntheticBrains/nematode/releases/tag/wormbench-v1.0.1
-[unreleased]: https://github.com/SyntheticBrains/nematode/compare/wormbench-v1.0.1...HEAD
+[1.1.0]: https://github.com/SyntheticBrains/nematode/releases/tag/wormbench-v1.1.0
+[unreleased]: https://github.com/SyntheticBrains/nematode/compare/wormbench-v1.1.0...HEAD
