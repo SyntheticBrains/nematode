@@ -76,7 +76,7 @@ pixel = [
   "pygame>=2.6.1",
 ]
 analysis = [
-  "sbi>=0.27,<0.28",
+  "sbi>=0.27,<0.29",
   "scikit-learn>=1.5.0",
   "scipy>=1.14.0",
 ]
