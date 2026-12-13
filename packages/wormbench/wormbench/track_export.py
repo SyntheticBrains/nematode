@@ -15,6 +15,9 @@ Simulated tracks also carry each second's primitive and the animal's seed: ``pri
 WCON's core has no on-lawn flag, so a lawn family's WCON file marks lawn membership by the boundary
 in its metadata, or as a uniform well. A track whose membership comes from its ``on_lawn`` column
 cannot be written as WCON without changing its grade, and is refused.
+
+A chemotaxis file carries its ``frame`` (``field`` or ``plate``) in place of a lawn, and its tracks
+carry no on-lawn flag.
 """
 
 from __future__ import annotations
@@ -44,15 +47,18 @@ def metadata_object(metadata: ti.AssayMetadata) -> dict[str, Any]:
     ------
     ValueError
         If the metadata would read back differently: an unknown family, a start that is not
-        finite, a uniform well without a uniform lawn, or local search with a lawn.
+        finite, a uniform well without a uniform lawn, local search or chemotaxis with a lawn, or
+        chemotaxis without a known frame.
     """
     _check_metadata(metadata)
     out: dict[str, Any] = {
         "family": metadata.family,
         "analysis_start_s": float(metadata.analysis_start_s),
     }
+    if metadata.family == ti.CHEMOTAXIS:
+        out["frame"] = metadata.frame
     lawn = metadata.lawn
-    if metadata.family != "local_search" and lawn is not None:
+    if metadata.family in ti.LAWN_FAMILIES and lawn is not None:
         if lawn.uniform:
             out["lawn"] = "uniform"
         else:
@@ -77,6 +83,23 @@ def _check_metadata(metadata: ti.AssayMetadata) -> None:
         raise ValueError(msg)
     if family == "local_search" and lawn is not None:
         msg = "local search is off food: its metadata hold no lawn"
+        raise ValueError(msg)
+    if family == ti.CHEMOTAXIS:
+        if lawn is not None:
+            msg = "a chemotaxis file is off food in Chen's field: its metadata hold no lawn"
+            raise ValueError(msg)
+        if metadata.frame not in ti.FRAMES:
+            msg = f"a chemotaxis file's frame is one of {ti.FRAMES}, not {metadata.frame!r}"
+            raise ValueError(msg)
+    elif metadata.frame is not None:
+        msg = f"only a chemotaxis file has a frame; a {family} file's is None"
+        raise ValueError(msg)
+
+
+def _check_no_lawn_flag(plain: Sequence[ti.ImportedTrack], metadata: ti.AssayMetadata) -> None:
+    """Refuse an on-lawn flag on a chemotaxis track, which is off food and never reads one."""
+    if metadata.family == ti.CHEMOTAXIS and any(t.on_lawn is not None for t in plain):
+        msg = "a chemotaxis track is off food: it carries no on_lawn flag"
         raise ValueError(msg)
 
 
@@ -162,6 +185,7 @@ def write_csv(
     opened, so a refusal changes neither.
     """
     plain, simulated = _split(tracks)
+    _check_no_lawn_flag(plain, metadata)
     flagged = [t.on_lawn is not None for t in plain]
     if any(flagged) and not all(flagged):
         msg = "an on_lawn column covers every animal or none"
@@ -196,7 +220,8 @@ def wcon_document(
 ) -> dict[str, Any]:
     """Return the tracks as a WCON 1.0 document carrying the ``@nematode_benchmark`` metadata."""
     plain, simulated = _split(tracks)
-    if metadata.family != "local_search":
+    _check_no_lawn_flag(plain, metadata)
+    if metadata.family in ti.LAWN_FAMILIES:
         if any(t.on_lawn is not None for t in plain):
             msg = (
                 "WCON has no on-lawn flag, and the importer marks lawn membership by an on_lawn "

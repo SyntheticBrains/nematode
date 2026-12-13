@@ -41,8 +41,8 @@ grader reads tracks and validates nothing.
 ## Your own tracks
 
 A manifest lists one file per line, as `<family> <file>`, with `family` one of `small_lawn`,
-`uniform_lawn` or `local_search`. Each animal in a file is one member of its family's population.
-Relative files are read against the manifest's directory.
+`uniform_lawn`, `local_search` or `chemotaxis` (see *Chemotaxis*). Each animal in a file is one
+member of its family's population. Relative files are read against the manifest's directory.
 
 **CSV**, with a sidecar `<file>.json`:
 
@@ -57,7 +57,8 @@ Relative files are read against the manifest's directory.
 to its middle point, and `null` is a missing sample.
 
 Each track is resampled to 1 s and cut to its family's window: the small lawn's and the uniform
-well's last 40 minutes, and local search's 45 minutes from food removal.
+well's last 40 minutes, local search's 45 minutes from food removal, and chemotaxis's 30 minutes from
+its `analysis_start_s`.
 
 ### Writing WCON
 
@@ -87,25 +88,47 @@ wormbench grade --manifest sim.txt --out sim.json --simulated
 
 That needs each second's primitive (`run`, `reversal`, `omega` or `delta`) and one integer seed per
 animal: `primitive` and `seed` CSV columns, or a WCON record's `@primitive` (one per time) and
-`@seed`. A simulated track must be sampled every second. A seed used twice is refused, since two
-animals would draw the same noise. Local search is never measured.
+`@seed`. A simulated track must be sampled every second. A seed used twice within a family is
+refused, since two of its animals would draw the same noise; one animal's assays in different
+families may share its seed. Chemotaxis animals are measured on Chen's rig (below). Local search is
+never measured.
 
-### What is not graded for imported tracks
+### Chemotaxis
 
-Chemotaxis is graded on Chen et al.'s measured butanone field, which an imported track does not
-carry, so an imported population is graded on the other families, and its D is undefined.
+From `--bands v2`, a `chemotaxis` file is graded on Chen et al. 2025's naive N2 butanone assay, read
+against its measured field. v1 has no chemotaxis bands and refuses the family. The field is read from
+the real tracks, which the package does not ship: run `wormbench data fetch` first (see *Data*). A
+manifest without a chemotaxis line never reads them.
+
+- The metadata must give `frame`: `field` (Chen's imaged field, 90.112 × 75.068 mm, with its origin
+  at the field's corner) or `plate` (the 100 mm square plate with the field centred, as
+  `wormbench.odour_field.chen_field()` places it). There is no default, since a wrong frame changes
+  the statistics without failing. A chemotaxis file has no lawn.
+- The window is the 1,800 s from `analysis_start_s`, which must be given. A real track need not cover
+  it, and a track with no sample in it is refused. Samples outside the field are missing.
+- Each animal id is one unit of the presence test. The bands are built for one recording, so grade
+  one recording per population.
+- With `--simulated`, each animal must cover its window at 1 s, and is measured on Chen's rig with
+  its own seed.
+
+With chemotaxis beside the small lawn, the uniform well and local search, D is defined. The grading
+reports, under `chemotaxis_import`, the samples left outside the window or the field. The full
+contract, including how to run Chen's assay in a simulator, is the project's
+[`data/benchmark/IMPORT.md`](https://github.com/SyntheticBrains/nematode/blob/main/data/benchmark/IMPORT.md).
 
 ## Versions
 
 `--bands v1|v2|v3|v4` picks the benchmark's version. Every 1.x release grades on v4 by default;
 only a major release changes the default. v1 to v3 are frozen, so a past grading can be reproduced.
-Every grading records the package version, the bands version and the bands' SHA-256.
+Every grading records the package version, the bands version and the bands' SHA-256, and a
+grading with a chemotaxis family also records the SHA-256 of Chen's tracks.
 
 ## Data
 
 The bands, the classifier, the tracker-noise library and the local-search reference ship inside the
 package. Grading at a population size with no vendored bands (anything but 64 or 200 animals)
-rebuilds the bands from the real tracks, which are fetched once:
+rebuilds the bands from the real tracks, and grading a chemotaxis family reads Chen's tracks among
+them. They are fetched once:
 
 ```bash
 wormbench data fetch

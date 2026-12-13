@@ -15,7 +15,8 @@ Two sources, one grading:
 ``tracks``
     Read imported tracks, one file per line of a manifest: ``<family> <tracks.csv | tracks.wcon>``
     (``quantumnematode.benchmark.track_import``; the CSV's metadata sit in ``<file>.json``). Each
-    track is one animal, cut from its metadata's analysis start.
+    track is one animal, cut from its metadata's analysis start. Family ``chemotaxis`` (v2 or
+    later) is placed in Chen's imaged field and read over 30 min from its analysis start.
 
 Every animal is read only over its assay's analysis window: the small lawn's and the uniform
 well's last 40 min, and López-Cruz's 45 min from removal. The output gives
@@ -396,10 +397,11 @@ def _hazard_controller(controller: str) -> Any:  # noqa: ANN401 - a batched cont
 
 
 def _main_measured(args: argparse.Namespace, version: int) -> int:
-    """Grade on B v2 or v3: simulated tracks are measured; imported real tracks are not.
+    """Grade batched runs or captures on B v2 or later; simulated tracks are measured.
 
     The chemotaxis assay needs the measured odour field, which only the batched evaluator reads, so
-    captures and imported tracks are graded without that family, and their D is not defined.
+    captures are graded without that family, and their D is not defined. Imported tracks, the
+    chemotaxis family included, are graded by ``grade_track_manifest``.
     """
     from quantumnematode.benchmark import measurement as mm
 

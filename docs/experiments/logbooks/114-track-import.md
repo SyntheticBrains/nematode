@@ -58,3 +58,16 @@ Grading imported tracks calls no simulator code: a test grades with the batched 
 1. **B.5 ships.** Any track that can be put on a 1-s grid can be graded on the benchmark's 11 wild-type statistics, given its lawn and analysis start.
 2. **The round trip is exact** in both formats, on 1,082 real band-cohort animals and 78 off-food worms.
 3. **With B.5, the benchmark block is complete.** The minimum-viable outcome stands: the benchmark is valid (B.4), and its 1-s worm, primitives, assays and track import are all shipped.
+
+## Addendum (2026-12-13): the chemotaxis family imported
+
+Change `add-chemotaxis-track-import` extends the importer to the chemotaxis family that benchmark v2 added after this logbook. Until then an imported population had no chemotaxis family and so no D. A chemotaxis file names its frame, `field` (Chen et al. 2025's imaged field) or `plate` (the 100 mm plate with the field centred), and the start of its 1,800-s window. The importer stores every animal in the field frame, by the native grading's own subtraction, and the grader treats samples outside the field as missing. With `--simulated` each animal's window is measured on Chen's rig with its own seed, and a seed now need only be unique within a family. The contract is in [`data/benchmark/IMPORT.md`](../../../data/benchmark/IMPORT.md), § The chemotaxis family.
+
+Its round trip, [`supporting/114-track-import/chemotaxis_roundtrip.json`](supporting/114-track-import/chemotaxis_roundtrip.json), is exact in both formats:
+
+| Round trip | Units | CSV | WCON |
+|---|---|---|---|
+| Chen's six standard recordings, field frame, one id per fragment | 4,809 fragments | every v3 statistic and both presence lower bounds equal the bands' reading | equal |
+| A native simulation's chemotaxis window, plate frame, `--simulated` (constant-hazard negative, seeds 9401–9464) | 64 animals | positions, labels and missing seconds, and the v4 grading, equal the native path's | equal |
+
+The simulated case is not vacuous: 24,288 of its 113,664 present samples lie outside the field, and once those are dropped, its 64 animals read as 1,330 fragments. Chen's two off-protocol recordings are not read. The bare round trip above is unchanged; its v2 form, `supporting/115-benchmark-v2/import_roundtrip_v2.json`, regenerates byte-identically.

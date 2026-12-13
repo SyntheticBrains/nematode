@@ -90,7 +90,7 @@ from wormbench.builder import (  # noqa: F401 - re-exported: scripts and tests r
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Collection
 
 DESCRIPTION = "Build the benchmark's bands from the band cohorts, and check the rule on them."
 _REPO = Path(__file__).resolve().parents[2]
@@ -665,10 +665,12 @@ def prediction_factor_v2(k: int) -> float:
 def chemotaxis_recordings(
     chen: refs.ChenTracks,
     pooled: Callable[[list[dict[str, Any]]], dict[str, float]] | None = None,
+    dates: Collection[str] | None = None,
 ) -> dict[str, dict[str, Any]]:
     """Return each Chen recording's chemotaxis statistics, with its date and protocol.
 
     ``pooled`` computes a recording's statistics from its samples: v2's three by default.
+    ``dates``, if given, reads only the recordings of those dates; the rest are not read.
     """
     from quantumnematode.benchmark import chemotaxis as ch
 
@@ -679,6 +681,8 @@ def chemotaxis_recordings(
     for r, (date, protocol) in enumerate(
         zip(chen.recording_date, chen.recording_protocol, strict=True),
     ):
+        if dates is not None and date not in dates:
+            continue
         mine = [(x, y) for rec, _, x, y in fragments if rec == r]
         samples = ch.fragment_samples(mine, chen.concentration)
         out[date] = {

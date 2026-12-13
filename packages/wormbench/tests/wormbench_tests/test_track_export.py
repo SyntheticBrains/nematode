@@ -363,7 +363,7 @@ def test_ids_are_compared_as_the_importer_reads_them(tmp_path: Path) -> None:
         (ti.AssayMetadata("uniform_lawn", 0.0, ti.Lawn(radii=(2.0, 2.0))), "uniform well"),
         (ti.AssayMetadata("local_search", 0.0, ti.Lawn()), "no lawn"),
         (ti.AssayMetadata("small_lawn", math.nan, None), "finite"),
-        (ti.AssayMetadata("chemotaxis", 0.0, None), "family"),
+        (ti.AssayMetadata("chemotaxis", 0.0, None), "frame"),
     ],
 )
 def test_metadata_that_would_read_back_differently_is_refused(

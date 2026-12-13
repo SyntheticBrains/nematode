@@ -1,0 +1,360 @@
+{
+  "description": "The chemotaxis family's import round trips.",
+  "chen": {
+    "20220830": {
+      "fragments": 671,
+      "bands_reading": {
+        "drift_mm_s": 0.022827165511122762,
+        "log_quintile_ratio": 1.2390641241372062,
+        "weathervane_deg_s": 1.072599094728924,
+        "onset_per_min": 1.738630483527856,
+        "flip_fraction": 0.03465576739518833
+      },
+      "csv": {
+        "statistics": {
+          "drift_mm_s": 0.022827165511122762,
+          "log_quintile_ratio": 1.2390641241372062,
+          "weathervane_deg_s": 1.072599094728924,
+          "onset_per_min": 1.738630483527856,
+          "flip_fraction": 0.03465576739518833
+        },
+        "presence_lower_bounds": {
+          "drift_mm_s": 0.01841455001725634,
+          "log_quintile_ratio": 0.8628583180688072
+        },
+        "present": 52850,
+        "outside_window": 0,
+        "outside_field": 0,
+        "equal": true
+      },
+      "wcon": {
+        "statistics": {
+          "drift_mm_s": 0.022827165511122762,
+          "log_quintile_ratio": 1.2390641241372062,
+          "weathervane_deg_s": 1.072599094728924,
+          "onset_per_min": 1.738630483527856,
+          "flip_fraction": 0.03465576739518833
+        },
+        "presence_lower_bounds": {
+          "drift_mm_s": 0.01841455001725634,
+          "log_quintile_ratio": 0.8628583180688072
+        },
+        "present": 52850,
+        "outside_window": 0,
+        "outside_field": 0,
+        "equal": true
+      }
+    },
+    "20220913": {
+      "fragments": 1019,
+      "bands_reading": {
+        "drift_mm_s": 0.02309176437031309,
+        "log_quintile_ratio": 1.3188530803243579,
+        "weathervane_deg_s": 0.10549833696126955,
+        "onset_per_min": 0.8005713389886604,
+        "flip_fraction": 0.01533701824218529
+      },
+      "csv": {
+        "statistics": {
+          "drift_mm_s": 0.02309176437031309,
+          "log_quintile_ratio": 1.3188530803243579,
+          "weathervane_deg_s": 0.10549833696126955,
+          "onset_per_min": 0.8005713389886604,
+          "flip_fraction": 0.01533701824218529
+        },
+        "presence_lower_bounds": {
+          "drift_mm_s": 0.01775281614797458,
+          "log_quintile_ratio": 0.8777184570879155
+        },
+        "present": 58428,
+        "outside_window": 0,
+        "outside_field": 0,
+        "equal": true
+      },
+      "wcon": {
+        "statistics": {
+          "drift_mm_s": 0.02309176437031309,
+          "log_quintile_ratio": 1.3188530803243579,
+          "weathervane_deg_s": 0.10549833696126955,
+          "onset_per_min": 0.8005713389886604,
+          "flip_fraction": 0.01533701824218529
+        },
+        "presence_lower_bounds": {
+          "drift_mm_s": 0.01775281614797458,
+          "log_quintile_ratio": 0.8777184570879155
+        },
+        "present": 58428,
+        "outside_window": 0,
+        "outside_field": 0,
+        "equal": true
+      }
+    },
+    "20220922": {
+      "fragments": 875,
+      "bands_reading": {
+        "drift_mm_s": 0.023620734106042915,
+        "log_quintile_ratio": 1.1141768052092214,
+        "weathervane_deg_s": 0.49223250439079375,
+        "onset_per_min": 1.620887613159638,
+        "flip_fraction": 0.037760626038484214
+      },
+      "csv": {
+        "statistics": {
+          "drift_mm_s": 0.023620734106042915,
+          "log_quintile_ratio": 1.1141768052092214,
+          "weathervane_deg_s": 0.49223250439079375,
+          "onset_per_min": 1.620887613159638,
+          "flip_fraction": 0.037760626038484214
+        },
+        "presence_lower_bounds": {
+          "drift_mm_s": 0.019176584333530346,
+          "log_quintile_ratio": 0.8411463503586296
+        },
+        "present": 91455,
+        "outside_window": 0,
+        "outside_field": 0,
+        "equal": true
+      },
+      "wcon": {
+        "statistics": {
+          "drift_mm_s": 0.023620734106042915,
+          "log_quintile_ratio": 1.1141768052092214,
+          "weathervane_deg_s": 0.49223250439079375,
+          "onset_per_min": 1.620887613159638,
+          "flip_fraction": 0.037760626038484214
+        },
+        "presence_lower_bounds": {
+          "drift_mm_s": 0.019176584333530346,
+          "log_quintile_ratio": 0.8411463503586296
+        },
+        "present": 91455,
+        "outside_window": 0,
+        "outside_field": 0,
+        "equal": true
+      }
+    },
+    "20221108": {
+      "fragments": 1087,
+      "bands_reading": {
+        "drift_mm_s": 0.017121707229427425,
+        "log_quintile_ratio": 0.9923900754128022,
+        "weathervane_deg_s": 0.46928028428389046,
+        "onset_per_min": 1.1349515126879972,
+        "flip_fraction": 0.01996147486490633
+      },
+      "csv": {
+        "statistics": {
+          "drift_mm_s": 0.017121707229427425,
+          "log_quintile_ratio": 0.9923900754128022,
+          "weathervane_deg_s": 0.46928028428389046,
+          "onset_per_min": 1.1349515126879972,
+          "flip_fraction": 0.01996147486490633
+        },
+        "presence_lower_bounds": {
+          "drift_mm_s": 0.012729445598765937,
+          "log_quintile_ratio": 0.6540040920913527
+        },
+        "present": 69971,
+        "outside_window": 0,
+        "outside_field": 0,
+        "equal": true
+      },
+      "wcon": {
+        "statistics": {
+          "drift_mm_s": 0.017121707229427425,
+          "log_quintile_ratio": 0.9923900754128022,
+          "weathervane_deg_s": 0.46928028428389046,
+          "onset_per_min": 1.1349515126879972,
+          "flip_fraction": 0.01996147486490633
+        },
+        "presence_lower_bounds": {
+          "drift_mm_s": 0.012729445598765937,
+          "log_quintile_ratio": 0.6540040920913527
+        },
+        "present": 69971,
+        "outside_window": 0,
+        "outside_field": 0,
+        "equal": true
+      }
+    },
+    "20230609": {
+      "fragments": 811,
+      "bands_reading": {
+        "drift_mm_s": 0.02801120193600388,
+        "log_quintile_ratio": 1.9588135538912212,
+        "weathervane_deg_s": -0.2323938231350843,
+        "onset_per_min": 0.7182154216453194,
+        "flip_fraction": 0.01675168742064111
+      },
+      "csv": {
+        "statistics": {
+          "drift_mm_s": 0.02801120193600388,
+          "log_quintile_ratio": 1.9588135538912212,
+          "weathervane_deg_s": -0.2323938231350843,
+          "onset_per_min": 0.7182154216453194,
+          "flip_fraction": 0.01675168742064111
+        },
+        "presence_lower_bounds": {
+          "drift_mm_s": 0.01922086616531957,
+          "log_quintile_ratio": 1.488077055429833
+        },
+        "present": 47343,
+        "outside_window": 0,
+        "outside_field": 0,
+        "equal": true
+      },
+      "wcon": {
+        "statistics": {
+          "drift_mm_s": 0.02801120193600388,
+          "log_quintile_ratio": 1.9588135538912212,
+          "weathervane_deg_s": -0.2323938231350843,
+          "onset_per_min": 0.7182154216453194,
+          "flip_fraction": 0.01675168742064111
+        },
+        "presence_lower_bounds": {
+          "drift_mm_s": 0.01922086616531957,
+          "log_quintile_ratio": 1.488077055429833
+        },
+        "present": 47343,
+        "outside_window": 0,
+        "outside_field": 0,
+        "equal": true
+      }
+    },
+    "20230613": {
+      "fragments": 346,
+      "bands_reading": {
+        "drift_mm_s": 0.040680340071501155,
+        "log_quintile_ratio": 1.7676619176489945,
+        "weathervane_deg_s": 0.27424984515190853,
+        "onset_per_min": 0.6754953958285882,
+        "flip_fraction": 0.015829272391194756
+      },
+      "csv": {
+        "statistics": {
+          "drift_mm_s": 0.040680340071501155,
+          "log_quintile_ratio": 1.7676619176489945,
+          "weathervane_deg_s": 0.27424984515190853,
+          "onset_per_min": 0.6754953958285882,
+          "flip_fraction": 0.015829272391194756
+        },
+        "presence_lower_bounds": {
+          "drift_mm_s": 0.027805950237657636,
+          "log_quintile_ratio": 1.0459685551826878
+        },
+        "present": 31079,
+        "outside_window": 0,
+        "outside_field": 0,
+        "equal": true
+      },
+      "wcon": {
+        "statistics": {
+          "drift_mm_s": 0.040680340071501155,
+          "log_quintile_ratio": 1.7676619176489945,
+          "weathervane_deg_s": 0.27424984515190853,
+          "onset_per_min": 0.6754953958285882,
+          "flip_fraction": 0.015829272391194756
+        },
+        "presence_lower_bounds": {
+          "drift_mm_s": 0.027805950237657636,
+          "log_quintile_ratio": 1.0459685551826878
+        },
+        "present": 31079,
+        "outside_window": 0,
+        "outside_field": 0,
+        "equal": true
+      }
+    }
+  },
+  "simulated": {
+    "seeds": [
+      9401,
+      9464
+    ],
+    "animals": 64,
+    "outside_field": {
+      "present": 113664,
+      "outside_field": 24288
+    },
+    "fragments": 1330,
+    "csv": {
+      "steps_equal": true,
+      "grading_equal": true
+    },
+    "wcon": {
+      "steps_equal": true,
+      "grading_equal": true
+    },
+    "grading": {
+      "D": null,
+      "D_fit": null,
+      "bar": 3.0780880728421605,
+      "chemotaxis_presence": {
+        "lower_bounds": {
+          "drift_mm_s": -0.003376558622051196,
+          "log_quintile_ratio": -0.16849521674637372
+        },
+        "present": false
+      },
+      "families": {
+        "chemotaxis": {
+          "drift_mm_s": {
+            "centre": 0.025892152204068538,
+            "passes": true,
+            "scale": 0.016179464816338914,
+            "value": 0.0003155285743722146,
+            "z": -1.580807765895176
+          },
+          "flip_fraction": {
+            "centre": 0.02338264105876667,
+            "passes": true,
+            "scale": 0.02037163854385763,
+            "value": 0.03581167789541226,
+            "z": 0.6101147342609383
+          },
+          "log_quintile_ratio": {
+            "centre": 1.3984932594373005,
+            "passes": true,
+            "scale": 0.7685910098493727,
+            "value": -0.01600034134644119,
+            "z": -1.8403722950922259
+          },
+          "onset_per_min": {
+            "centre": 1.1147919609730097,
+            "passes": true,
+            "scale": 0.9426473665400728,
+            "value": 1.0140499528639415,
+            "z": -0.10687136217102619
+          },
+          "weathervane_deg_s": {
+            "centre": 0.363577707063617,
+            "passes": true,
+            "scale": 0.8828413479994831,
+            "value": 0.24351084607306336,
+            "z": -0.1360004957432328
+          }
+        }
+      },
+      "family_passes": {
+        "chemotaxis": false
+      },
+      "n": {
+        "chemotaxis": 64
+      },
+      "reversal_share": {
+        "reference": {
+          "frames": 2048900,
+          "source": "Roberts et al. 2016, off food: the share of tracked frames in the tracker's reverse state, all cohorts",
+          "value": 0.17338425496607937
+        },
+        "value": 0.05510416666666667,
+        "windows": [
+          "chemotaxis"
+        ]
+      },
+      "version": 4,
+      "wild_type_passes": false
+    }
+  },
+  "passes": true
+}
