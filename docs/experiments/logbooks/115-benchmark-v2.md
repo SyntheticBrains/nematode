@@ -162,7 +162,7 @@ Every negative fails the wild type, and the four open-loop ones each fail chemot
   - the held-out families (local search and chemotaxis): 2.02 (median 1.33).
 - **The on-lawn reversal rate,** reported, has a band centre of 2.28 per minute at the 0.03 floor. On the library half's dates it reads 4.11 at the 0.01 floor and 2.27 at 0.03 (`noise_pilot.json`), so about 45% of v1's detected on-lawn reversals were tracker noise or sub-0.03-mm wobble.
 - **The tracker's own false-onset rate varies about threefold between recording dates** (1.08–3.26 per paused minute at the 0.01 floor). The bands' between-date scales absorb this, and so does the permutation gate that judged the noise model.
-- **The track importer's round trip is exact on v2's kinematics** in both formats (`import_roundtrip_v2.json`). Imported tracks are never measured, and chemotaxis cannot be imported (`data/benchmark/IMPORT.md`).
+- **The track importer's round trip is exact on v2's kinematics** in both formats (`import_roundtrip_v2.json`). Imported tracks are never measured, and chemotaxis cannot be imported (`data/benchmark/IMPORT.md`) *(2026-12-13: it can now, in its measured field, [Logbook 114](114-track-import.md)'s addendum; released in `wormbench` 1.1.0)*.
 - **The 3-of-5 oracle on v2:** a faithful population passes all five families with probability 0.818, so a faithful controller passes 3 of 5 with probability 0.955 (Part B).
 
 ## Corrections made in the open

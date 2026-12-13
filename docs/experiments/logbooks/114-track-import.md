@@ -71,3 +71,5 @@ Its round trip, [`supporting/114-track-import/chemotaxis_roundtrip.json`](suppor
 | A native simulation's chemotaxis window, plate frame, `--simulated` (constant-hazard negative, seeds 9401–9464) | 64 animals | positions, labels and missing seconds, and the v4 grading, equal the native path's | equal |
 
 The simulated case is not vacuous: 24,288 of its 113,664 present samples lie outside the field, and once those are dropped, its 64 animals read as 1,330 fragments. Chen's two off-protocol recordings are not read. The bare round trip above is unchanged; its v2 form, `supporting/115-benchmark-v2/import_roundtrip_v2.json`, regenerates byte-identically.
+
+*(2026-12-13: released as `wormbench` 1.1.0, [PyPI](https://pypi.org/project/wormbench/1.1.0/).)*

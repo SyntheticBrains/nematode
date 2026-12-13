@@ -140,7 +140,7 @@ The vocabulary is the protocol's: met, unmet-with-reason, deferred-with-destinat
      - N2's 26 unread dates pass on the activity family, v4's registered real-worm control. PD1074's 24 held-out dates pass too, as description, since v4's planning probe had read them ([124](124-benchmark-v4.md)).
      - All eight negatives fail the wild type in 5 of 5 populations, at a median D of 4.30 to 7.72 ([137](137-fidelity-table.md)'s table).
 
-   - **What it grades:** outside tracks, as CSV or WCON ([114](114-track-import.md)). It ships as `wormbench`, which needs only numpy and scipy.
+   - **What it grades:** outside tracks, as CSV or WCON ([114](114-track-import.md)) *(2026-12-13: on the chemotaxis family too, so an imported population has a D; released in `wormbench` 1.1.0)*. It ships as `wormbench`, which needs only numpy and scipy.
 
    - **How it got there:** it was revised three times. Each time a fit had passed through a gap, which the revision closed:
 
@@ -376,7 +376,7 @@ Phase 10 is COMPLETE. Its deliverable is the benchmark, with the controls that m
 5. **The speed emission,** before any likelihood route.
 6. **The literature watch,** re-aimed at the review's open questions.
 
-The real tracks were deposited on Zenodo on 2026-11-27, [doi:10.5281/zenodo.24585652](https://doi.org/10.5281/zenodo.24585652). The `wormbench` release on PyPI, with WCON export, follows this close. *(2026-11-28: released as `wormbench` 1.0.1, [PyPI](https://pypi.org/project/wormbench/1.0.1/). 1.0.0 went to TestPyPI only, because its check there found that a refused grading printed a traceback, and an index never takes the same version twice.)*
+The real tracks were deposited on Zenodo on 2026-11-27, [doi:10.5281/zenodo.24585652](https://doi.org/10.5281/zenodo.24585652). The `wormbench` release on PyPI, with WCON export, follows this close. *(2026-11-28: released as `wormbench` 1.0.1, [PyPI](https://pypi.org/project/wormbench/1.0.1/). 1.0.0 went to TestPyPI only, because its check there found that a refused grading printed a traceback, and an index never takes the same version twice.)* *(2026-12-13: `wormbench` 1.1.0, [PyPI](https://pypi.org/project/wormbench/1.1.0/), grades imported tracks on the chemotaxis family too; the tracks' deposit is unchanged.)*
 
 ## Artefacts
 
