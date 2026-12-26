@@ -78,7 +78,9 @@ is — none of these are automatic:
   finding, not the paper.
 
 Do not open an issue from a local run. The scheduled workflow owns the issue series, and a
-hand-made one pollutes the seen-list it reads back.
+hand-made one pollutes the seen-list it reads back. So a local run's papers never reach the
+seen-list, and the schedule may report them again. To catch up after a pause, dispatch the workflow
+week by week instead, as the watch's README describes.
 
 ______________________________________________________________________
 
