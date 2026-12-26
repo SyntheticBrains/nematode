@@ -56,8 +56,30 @@ the brief (`context.md`, last reviewed 2026-10-23) at the plan that resumes the 
 stale brief scores against questions that may have moved. The seen-list is read back from the past
 issues, so papers already reported stay out of the first digest after the pause. That first sweep
 still covers only each source's lookback window (8 to 21 days, `lookback_days` in `seeds.toml`),
-not the whole pause. To catch up, raise those windows for one local run (Workflow A of the
-`nematode-literature-watch` skill) and score the gap before re-enabling the schedule.
+not the whole pause.
+
+To catch up, sweep the gap one week at a time and read every paper that clears the threshold, not
+just a digest's first eight. `max_digest_items` (8 in `seeds.toml`) cuts the ranked list after
+scoring, and only the papers kept are written into the digest's reported-ids comment.
+
+Do the catch-up through the workflow, so that each window's papers join the seen-list:
+
+1. Re-enable the workflow.
+
+2. Dispatch it once per week of the gap, oldest first, from a branch whose `seeds.toml` raises
+   `max_digest_items`:
+
+   ```bash
+   gh workflow run literature-watch.yml --ref <branch> -f until=YYYY-MM-DD
+   ```
+
+3. Start each run only after the previous one has opened its issue. Every issue carries its
+   reported ids, so later runs, the schedule's included, skip those papers.
+
+A local run (Workflow A of the `nematode-literature-watch` skill) opens no issue, so the papers it
+finds would be reported again. Use a local run to preview a window, not as the catch-up. Over a
+past window, arXiv's feed fallback returns nothing, so the gap's arXiv preprints reach a catch-up
+only through OpenAlex.
 
 **Setup:** the repository needs an `ANTHROPIC_API_KEY` secret (Settings → Secrets and variables →
 Actions, or `gh secret set ANTHROPIC_API_KEY`). A full run checks the key and both model names
