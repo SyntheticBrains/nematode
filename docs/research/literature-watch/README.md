@@ -49,6 +49,16 @@ The workflow ([`.github/workflows/literature-watch.yml`](../../../.github/workfl
 runs Mondays at 08:00 UTC and can be dispatched by hand, with a `dry_run` input that lists
 candidates without calling a model or opening an issue.
 
+**Paused since 2026-12-26**, together with the project. The workflow is disabled in the
+repository's Actions settings, so no scheduled run fires; its file and schedule are unchanged.
+The last digest was 2026-W52. To resume, run `gh workflow enable literature-watch.yml`. First, re-aim
+the brief (`context.md`, last reviewed 2026-10-23) at the plan that resumes the project, since a
+stale brief scores against questions that may have moved. The seen-list is read back from the past
+issues, so papers already reported stay out of the first digest after the pause. That first sweep
+still covers only each source's lookback window (8 to 21 days, `lookback_days` in `seeds.toml`),
+not the whole pause. To catch up, raise those windows for one local run (Workflow A of the
+`nematode-literature-watch` skill) and score the gap before re-enabling the schedule.
+
 **Setup:** the repository needs an `ANTHROPIC_API_KEY` secret (Settings → Secrets and variables →
 Actions, or `gh secret set ANTHROPIC_API_KEY`). A full run checks the key and both model names
 before it fetches anything, so a missing secret or a retired model fails in seconds with one
